@@ -1,21 +1,19 @@
 import { type ReactNode, useCallback, useContext, useState, useRef, useLayoutEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ChevronDown, Settings, Waypoints, Gauge, Inbox, PanelLeftClose, PanelLeftOpen, Ellipsis } from 'lucide-react'
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, Ellipsis } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import Sidebar from './Sidebar'
 import { EmbeddedLayoutContext } from './EmbeddedLayoutContext'
-import BrandMark from './BrandMark'
-import GithubEntry from './GithubEntry'
-import VersionEntry from './VersionEntry'
+import UserMenuCard from './UserMenuCard'
 import UpdatePanel from './UpdatePanel'
 import SlidingPill from './SlidingPill'
 import { segmentButtonClass, segmentTextClass } from '../utils/styles'
 import { useUIStore } from '../stores/uiStore'
 import { getNavItem, resolveNavItems } from '../utils/navItems'
 import { inboxService } from '../services/inboxService'
-import { IconButton, PillTabs, Tooltip, SurfaceButton } from './ui'
+import { IconButton, Tooltip, SurfaceButton } from './ui'
 import { isTauri } from '../utils/tauri'
 
 interface AppLayoutProps {
@@ -23,13 +21,6 @@ interface AppLayoutProps {
   mainContent: ReactNode
   showSidebar?: boolean
 }
-
-// 右侧独立分组：代理与用量
-const secondaryNavItems = [
-  { path: '/proxy', labelKey: 'nav:proxy', icon: Waypoints },
-  { path: '/usage', labelKey: 'nav:usage', icon: Gauge },
-  { path: '/inbox', labelKey: 'nav:inbox', icon: Inbox },
-] as const
 
 /**
  * 垂直胶囊导航项的选中/未选中样式：与水平导航共用 segmentButtonClass，
@@ -98,7 +89,6 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
   const location = useLocation()
   const desktop = isTauri()
   const embedded = useContext(EmbeddedLayoutContext)
-  const appName = useUIStore((state) => state.appName)
   const pinnedNavItems = useUIStore((state) => state.pinnedNavItems)
   const fixedNavPaths = useUIStore((state) => state.fixedNavItems)
   const dynamicNavPaths = useUIStore((state) => state.dynamicNavItems)
@@ -331,15 +321,8 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
         className={`flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-y-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isListExpanded ? 'items-stretch px-2' : 'items-center'}`}
       >
       {isListExpanded ? (
-        <div className="mb-1 flex items-center gap-1">
-          <SurfaceButton
-            onClick={() => navigateTransition('/')}
-            title={appName}
-            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-3 py-2 transition-opacity hover:opacity-80"
-          >
-            <BrandMark size={30} />
-          </SurfaceButton>
-          {!desktop && (
+        !desktop && (
+          <div className="mb-1 flex items-center justify-end">
             <IconButton
               variant="ghost"
               tone="gray"
@@ -349,20 +332,11 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
             >
               <PanelLeftClose size={16} />
             </IconButton>
-          )}
-        </div>
+          </div>
+        )
       ) : isListIconOnly ? (
-        <div className="mb-1 flex flex-col items-center gap-1">
-          <IconButton
-            variant="ghost"
-            tone="gray"
-            className="h-11 w-11 shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-            label={appName}
-            onClick={() => navigateTransition('/')}
-          >
-            <BrandMark size={34} />
-          </IconButton>
-          {!desktop && (
+        !desktop && (
+          <div className="mb-1 flex flex-col items-center gap-1">
             <Tooltip content={t('nav:expandNav')}>
               <SurfaceButton
                 onClick={toggleNav}
@@ -372,13 +346,9 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
                 <PanelLeftOpen size={18} />
               </SurfaceButton>
             </Tooltip>
-          )}
-        </div>
-      ) : (
-        <IconButton variant="ghost" tone="gray" className="mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-80" label={appName} onClick={() => navigateTransition('/')}  title={appName}>
-          <BrandMark size={34} />
-        </IconButton>
-      )}
+          </div>
+        )
+      ) : null}
       {railTrack('rail-main', (
         <>
           {fixedItems.map(renderVerticalNavButton)}
@@ -417,34 +387,9 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
         </>
       ))}
 
-      {railTrack('rail-secondary', secondaryNavItems.map(renderVerticalNavButton))}
-
       <div className="flex-1" data-rail-spacer="" />
 
-      {railTrack('rail-bottom', (
-        <>
-          <GithubEntry variant={isListExpanded ? 'railList' : isListIconOnly ? 'railIcon' : 'rail'} />
-
-          <SurfaceButton
-            onClick={() => navigateTransition('/settings')}
-            title={t('nav:settings')}
-            data-rail-item=""
-            data-pill-key="/settings"
-            className={
-              isListExpanded
-                ? `relative flex w-full shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-all ${verticalListItemClass(location.pathname === '/settings')}`
-                : isListIconOnly
-                  ? `relative flex h-10 w-12 shrink-0 items-center justify-center rounded-lg transition-all ${verticalListItemClass(location.pathname === '/settings')}`
-                  : `relative flex w-12 shrink-0 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium transition-all ${verticalNavItemClass(location.pathname === '/settings')}`
-            }
-          >
-            <Settings size={isListExpanded ? 16 : 18} />
-            {!isListIconOnly && <span className="max-w-full truncate">{t('nav:settings')}</span>}
-          </SurfaceButton>
-
-          <VersionEntry variant={isListExpanded ? 'railList' : isListIconOnly ? 'railIcon' : 'rail'} />
-        </>
-      ))}
+      <UserMenuCard variant={isListExpanded ? 'railList' : isListIconOnly ? 'railIcon' : 'rail'} />
       </div>
     </nav>
   )
@@ -467,14 +412,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
     <div className={`${desktop ? 'desktop-window-frame rounded-none' : 'rounded-2xl'} relative flex h-full min-h-0 min-w-0 overflow-hidden glass [--glass-bg:var(--glass-track-bg)] text-gray-900 dark:text-gray-100 ${isVertical ? 'flex-row' : 'flex-col'}`}>
       {isVertical ? verticalRail : (
       <nav className="grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center bg-[var(--region-nav-solid,var(--region-nav))] px-6">
-        <div className="flex items-center justify-start">
-          <SurfaceButton onClick={() => navigateTransition('/')} className="flex items-center gap-2.5 transition-opacity hover:opacity-80">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full">
-              <BrandMark size={30} />
-            </span>
-            <span className="text-lg font-bold tracking-tight text-gray-800 dark:text-gray-100">{appName}</span>
-          </SurfaceButton>
-        </div>
+        <div />
         <div className="flex items-center justify-center gap-3">
           <SlidingPill value={location.pathname} trackId="top-main" className="justify-center gap-0.5" pillClassName="bg-white shadow-sm dark:bg-white/10">
           {fixedItems.map(renderNavButton)}
@@ -506,44 +444,9 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
             </div>
           )}
           </SlidingPill>
-
-          {/* 右侧独立分组：代理服务 / 用量统计 */}
-          <PillTabs
-            value={location.pathname}
-            trackId="top-secondary"
-            className="justify-center gap-0.5"
-            onSelect={(key) => navigateTransition(key)}
-            items={secondaryNavItems.map((item) => {
-              const Icon = item.icon
-              const badgeKey = getNavItem(item.path)?.badgeKey
-              return {
-                key: item.path,
-                label: (
-                  <>
-                    <Icon size={14} />
-                    {t(item.labelKey)}
-                    {item.path === '/inbox' && <NavUnreadBadge />}
-                    {badgeKey && <NavBadge badgeKey={badgeKey} />}
-                  </>
-                ),
-              }
-            })}
-          />
         </div>
         <div className="flex items-center justify-end gap-1.5">
-          <GithubEntry variant="top" />
-          <SurfaceButton
-            onClick={() => navigateTransition('/settings')}
-            className={`rounded-lg p-2 transition-all ${
-              location.pathname === '/settings'
-                ? 'bg-gray-100/80 text-gray-800 dark:bg-white/10 dark:text-gray-100'
-                : 'text-gray-400 hover:bg-gray-100/60 hover:text-gray-600 dark:text-gray-400 dark:hover:bg-white/[0.06] dark:hover:text-gray-200'
-            }`}
-            title={t('nav:settings')}
-          >
-            <Settings size={17} />
-          </SurfaceButton>
-          <VersionEntry variant="top" />
+          <UserMenuCard variant="top" />
         </div>
         </nav>
         )}

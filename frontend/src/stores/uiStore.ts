@@ -149,9 +149,9 @@ export const useUIStore = create<UIState>()(
     }),
     {
       name: 'hetu-ui',
-      version: 10,
+      version: 11,
       migrate: (persistedState: unknown, version: number) => {
-        const state = persistedState as { pinnedNavItems?: string[] } | null
+        const state = persistedState as { pinnedNavItems?: string[]; fixedNavItems?: string[]; dynamicNavItems?: string[] } | null
         if (state && Array.isArray(state.pinnedNavItems)) {
           if (version < 2) {
             state.pinnedNavItems = state.pinnedNavItems.flatMap((p) =>
@@ -170,6 +170,14 @@ export const useUIStore = create<UIState>()(
         // v8：新增垂直列表导航折叠偏好，旧状态缺字段，走默认值
         // v9：新增提示气泡样式与方向偏好，旧状态缺字段，走默认值
         // v10：新增工作区区域配色偏好，旧状态缺字段，走默认值
+        // v11：收件箱从独立分组移入固定区，旧配置补一次（动态区/开关里的残留清掉）
+        if (version < 11 && state) {
+          if (Array.isArray(state.fixedNavItems) && !state.fixedNavItems.includes('/inbox')) {
+            state.fixedNavItems = [...state.fixedNavItems, '/inbox']
+          }
+          if (Array.isArray(state.dynamicNavItems)) state.dynamicNavItems = state.dynamicNavItems.filter((p) => p !== '/inbox')
+          if (Array.isArray(state.pinnedNavItems)) state.pinnedNavItems = state.pinnedNavItems.filter((p) => p !== '/inbox')
+        }
         return state as Partial<UIState>
       },
       partialize: (state) => ({

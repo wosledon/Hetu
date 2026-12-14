@@ -1,6 +1,6 @@
 import {
   Atom, BookOpen, BookText, Bot, Boxes, CalendarClock, Code, Cpu, Database, FolderInput,
-  GitBranch, LayoutGrid, ListTodo, MessageSquare, Network, PenTool, SquareKanban, Tag, Wrench, Zap,
+  GitBranch, Inbox, LayoutGrid, ListTodo, MessageSquare, Network, PenTool, SquareKanban, Tag, Wrench, Zap,
 } from 'lucide-react'
 
 export interface NavItem {
@@ -24,6 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: '/projects', labelKey: 'nav:projects', icon: FolderInput },
   { path: '/kanban', labelKey: 'nav:kanban', icon: SquareKanban },
   { path: '/wiki', labelKey: 'nav:wiki', icon: BookText },
+  { path: '/inbox', labelKey: 'nav:inbox', icon: Inbox },
   { path: '/tags', labelKey: 'nav:tags', icon: Tag },
   { path: '/agents', labelKey: 'nav:agents', icon: Bot },
   { path: '/skills', labelKey: 'nav:skills', icon: Zap },
@@ -41,7 +42,7 @@ export const NAV_ITEMS: NavItem[] = [
 ]
 
 /** 固定区默认成员（改版前的硬编码集合） */
-export const DEFAULT_FIXED_NAV_ITEMS = ['/', '/notes', '/code', '/projects', '/kanban', '/wiki']
+export const DEFAULT_FIXED_NAV_ITEMS = ['/', '/notes', '/code', '/projects', '/kanban', '/wiki', '/inbox']
 
 /** 收纳进设置页「功能管理」组的入口：保留动态区引用，可加回/收回主导航 */
 export const SETTINGS_NAV_PATHS = NAV_ITEMS

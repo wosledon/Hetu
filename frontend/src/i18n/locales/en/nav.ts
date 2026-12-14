@@ -23,6 +23,7 @@ export default {
   usage: 'Usage',
   inbox: 'Inbox',
   settings: 'Settings',
+  appMenu: 'App menu',
   trash: 'Trash',
   more: 'More',
   collapseNav: 'Collapse navigation',

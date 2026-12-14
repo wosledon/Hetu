@@ -23,6 +23,7 @@ export default {
   usage: '用量统计',
   inbox: '收件箱',
   settings: '设置',
+  appMenu: '应用菜单',
   trash: '回收站',
   more: '更多',
   collapseNav: '折叠导航',
