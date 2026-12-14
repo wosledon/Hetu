@@ -500,7 +500,146 @@ export default function WikiPage() {
             </div>
           </div>
         </div>
-        <div className="flex min-h-0 min-w-0 flex-1">
+
+        <div className="flex min-w-0 flex-1 flex-col">
+
+          {/* 提示条 */}
+          {toast && (
+            <div className={`flex shrink-0 animate-fade-in items-center gap-2 px-6 py-2 text-[12px] ${
+              toast.ok
+                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
+                : 'bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-300'
+            }`}>
+              {toast.ok ? <Check size={13} /> : <AlertCircle size={13} />}
+              <span className="min-w-0 flex-1">{toast.text}</span>
+              <SurfaceButton onClick={() => setToast(null)} className="shrink-0 rounded p-0.5 hover:bg-black/5"><X size={12} /></SurfaceButton>
+            </div>
+          )}
+
+          {/* 旧数据提示：整套页面还没有知识库投影 */}
+          {setNeedsSync && (
+            <div className="flex shrink-0 items-center gap-2 bg-amber-50 px-6 py-2 text-[12px] text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
+              <AlertCircle size={13} />
+              <span className="min-w-0 flex-1">{t('wiki.notSyncedHint')}</span>
+              <SurfaceButton
+                onClick={() => selectedSet && syncMutation.mutate(selectedSet.setId)}
+                disabled={syncMutation.isPending}
+                className="shrink-0 rounded-full border border-amber-300 px-2.5 py-1 text-[11px] font-medium transition-colors hover:bg-amber-100 disabled:opacity-50 dark:border-amber-700 dark:hover:bg-amber-900/30"
+              >
+                {t('wiki.sync')}
+              </SurfaceButton>
+            </div>
+          )}
+
+          {/* 生成进度 */}
+          {activeJob && (activeJob.status === 0 || activeJob.status === 1) && (
+            <div className="shrink-0 bg-blue-50 px-6 py-2.5 dark:bg-blue-950/30">
+              <div className="flex items-center gap-2 text-[12px] text-blue-600 dark:text-blue-300">
+                <Loader2 size={13} className="animate-spin" />
+                <span className="min-w-0 flex-1">
+                  {activeJob.stage}
+                  {activeJob.totalPages > 0 && t('wiki.jobProgress', { done: activeJob.donePages, total: activeJob.totalPages })}
+                  {t('wiki.jobBackground')}
+                </span>
+                <span className="shrink-0 tabular-nums">{activeJob.progress}%</span>
+              </div>
+              <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-900/50">
+                <div
+                  className="h-full rounded-full bg-blue-500 transition-all duration-500"
+                  style={{ width: `${Math.max(2, activeJob.progress)}%` }}
+                />
+              </div>
+            </div>
+          )}
+          {activeJob && activeJob.status === 3 && (
+            <div className="flex shrink-0 items-center gap-2 bg-red-50 px-6 py-2 text-[12px] text-red-600 dark:bg-red-950/30 dark:text-red-300">
+              <AlertCircle size={13} />
+              <span className="min-w-0 flex-1">{t('wiki.jobFailed', { msg: activeJob.errorMessage ?? t('wiki.unknownError') })}</span>
+            </div>
+          )}
+
+          {/* 部分页面失败：整套仍可用，提示可单独重试 */}
+          {activeJob && activeJob.status === 2 && activeJob.warningMessage && (
+            <div className="flex shrink-0 items-center gap-2 bg-amber-50 px-6 py-2 text-[12px] text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
+              <AlertCircle size={13} />
+              <span className="min-w-0 flex-1">{activeJob.warningMessage}</span>
+            </div>
+          )}
+
+          {/* 内容区：有选中文档就渲染，与是否按项目过滤无关 */}
+          {docsError && allDocs.length === 0 ? (
+            <div className="flex flex-1 animate-fade-in items-center justify-center px-8">
+              <div className="text-center">
+                <AlertCircle size={32} className="mx-auto mb-3 text-red-400" />
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-200">{t('wiki.docsLoadFailed')}</p>
+                <Button variant="secondary" className="mt-4" onClick={() => { void refetchDocs() }}>
+                  {t('common:retry')}
+                </Button>
+              </div>
+            </div>
+          ) : docsPending && allDocs.length === 0 ? (
+            <div className="flex flex-1 items-center justify-center" role="status">
+              <Loader2 size={24} className="animate-spin text-emerald-500" />
+              <span className="sr-only">{t('common:loading')}</span>
+            </div>
+          ) : selectedDoc ? (
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <article key={selectedDoc.id} className="animate-section mx-auto max-w-4xl px-8 py-6">
+                <header className="mb-5 border-b border-gray-100 pb-4 dark:border-gray-800">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">{selectedDoc.title}</h2>
+                    {selectedDoc.knowledgeItemId && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300" title={t('wiki.inKnowledgeBaseTitle')}>
+                        <Database size={10} />
+                        {t('wiki.inKnowledgeBase')}
+                      </span>
+                    )}
+                    <IconButton variant="ghost" tone="gray" className="rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-emerald-500 dark:hover:bg-gray-800" label={t('wiki.regenerateTitle')} onClick={() => { setRegeneratingId(selectedDoc.id); regenerateMutation.mutate(selectedDoc.id) }}
+                      disabled={regeneratingId === selectedDoc.id}
+                      title={t('wiki.regenerateTitle')}>
+                      {regeneratingId === selectedDoc.id
+                        ? <Loader2 size={13} className="animate-spin" />
+                        : <RefreshCw size={13} />}
+                    </IconButton>
+                  </div>
+                  <p className="mt-1 text-[11px] text-gray-400">
+                    {selectedDoc.projectName} · {formatTime(selectedDoc.createdAt)}
+                    {selectedDoc.brief && ` · ${selectedDoc.brief}`}
+                  </p>
+                </header>
+                <Suspense fallback={(
+                  <div className="flex items-center justify-center gap-2 py-12 text-gray-400" role="status">
+                    <Loader2 size={18} className="animate-spin" />
+                    <span className="text-xs">{t('common:loading')}</span>
+                  </div>
+                )}>
+                  <ThemedMarkdown source={selectedDoc.content} className="text-[13px]" />
+                </Suspense>
+              </article>
+            </div>
+          ) : (
+            <div className="flex flex-1 items-center justify-center">
+              <div className="text-center">
+                <BookText size={36} className="mx-auto mb-4 text-gray-300 dark:text-gray-600" />
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                  {visibleSets.length > 0 ? t('wiki.pickSet') : t('wiki.empty')}
+                </p>
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-gray-400">
+                  {visibleSets.length > 0
+                    ? t('wiki.pickSetHint')
+                    : t('wiki.noWikiHint')}
+                </p>
+                {visibleSets.length === 0 && (
+                  <Button variant="ghost" tone="gray" pill className="mt-5 rounded-full border border-gray-200 px-4 py-2 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800" onClick={() => navigate('/projects')}>
+                    {t('wiki.goProjects')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </PageContainer>
+    }>
         {/* 项目列表：固定次级栏（不随窗口宽度隐藏），「全部文档」固定在滚动区上方 */}
         <WorkbenchColumn
           role="secondary"
@@ -651,145 +790,6 @@ export default function WikiPage() {
             })
           )}
         </WorkbenchColumn>
-        <div className="flex min-w-0 flex-1 flex-col">
-
-          {/* 提示条 */}
-          {toast && (
-            <div className={`flex shrink-0 animate-fade-in items-center gap-2 px-6 py-2 text-[12px] ${
-              toast.ok
-                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
-                : 'bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-300'
-            }`}>
-              {toast.ok ? <Check size={13} /> : <AlertCircle size={13} />}
-              <span className="min-w-0 flex-1">{toast.text}</span>
-              <SurfaceButton onClick={() => setToast(null)} className="shrink-0 rounded p-0.5 hover:bg-black/5"><X size={12} /></SurfaceButton>
-            </div>
-          )}
-
-          {/* 旧数据提示：整套页面还没有知识库投影 */}
-          {setNeedsSync && (
-            <div className="flex shrink-0 items-center gap-2 bg-amber-50 px-6 py-2 text-[12px] text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
-              <AlertCircle size={13} />
-              <span className="min-w-0 flex-1">{t('wiki.notSyncedHint')}</span>
-              <SurfaceButton
-                onClick={() => selectedSet && syncMutation.mutate(selectedSet.setId)}
-                disabled={syncMutation.isPending}
-                className="shrink-0 rounded-full border border-amber-300 px-2.5 py-1 text-[11px] font-medium transition-colors hover:bg-amber-100 disabled:opacity-50 dark:border-amber-700 dark:hover:bg-amber-900/30"
-              >
-                {t('wiki.sync')}
-              </SurfaceButton>
-            </div>
-          )}
-
-          {/* 生成进度 */}
-          {activeJob && (activeJob.status === 0 || activeJob.status === 1) && (
-            <div className="shrink-0 bg-blue-50 px-6 py-2.5 dark:bg-blue-950/30">
-              <div className="flex items-center gap-2 text-[12px] text-blue-600 dark:text-blue-300">
-                <Loader2 size={13} className="animate-spin" />
-                <span className="min-w-0 flex-1">
-                  {activeJob.stage}
-                  {activeJob.totalPages > 0 && t('wiki.jobProgress', { done: activeJob.donePages, total: activeJob.totalPages })}
-                  {t('wiki.jobBackground')}
-                </span>
-                <span className="shrink-0 tabular-nums">{activeJob.progress}%</span>
-              </div>
-              <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-900/50">
-                <div
-                  className="h-full rounded-full bg-blue-500 transition-all duration-500"
-                  style={{ width: `${Math.max(2, activeJob.progress)}%` }}
-                />
-              </div>
-            </div>
-          )}
-          {activeJob && activeJob.status === 3 && (
-            <div className="flex shrink-0 items-center gap-2 bg-red-50 px-6 py-2 text-[12px] text-red-600 dark:bg-red-950/30 dark:text-red-300">
-              <AlertCircle size={13} />
-              <span className="min-w-0 flex-1">{t('wiki.jobFailed', { msg: activeJob.errorMessage ?? t('wiki.unknownError') })}</span>
-            </div>
-          )}
-
-          {/* 部分页面失败：整套仍可用，提示可单独重试 */}
-          {activeJob && activeJob.status === 2 && activeJob.warningMessage && (
-            <div className="flex shrink-0 items-center gap-2 bg-amber-50 px-6 py-2 text-[12px] text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
-              <AlertCircle size={13} />
-              <span className="min-w-0 flex-1">{activeJob.warningMessage}</span>
-            </div>
-          )}
-
-          {/* 内容区：有选中文档就渲染，与是否按项目过滤无关 */}
-          {docsError && allDocs.length === 0 ? (
-            <div className="flex flex-1 animate-fade-in items-center justify-center px-8">
-              <div className="text-center">
-                <AlertCircle size={32} className="mx-auto mb-3 text-red-400" />
-                <p className="text-sm font-medium text-gray-700 dark:text-gray-200">{t('wiki.docsLoadFailed')}</p>
-                <Button variant="secondary" className="mt-4" onClick={() => { void refetchDocs() }}>
-                  {t('common:retry')}
-                </Button>
-              </div>
-            </div>
-          ) : docsPending && allDocs.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center" role="status">
-              <Loader2 size={24} className="animate-spin text-emerald-500" />
-              <span className="sr-only">{t('common:loading')}</span>
-            </div>
-          ) : selectedDoc ? (
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <article key={selectedDoc.id} className="animate-section mx-auto max-w-4xl px-8 py-6">
-                <header className="mb-5 border-b border-gray-100 pb-4 dark:border-gray-800">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">{selectedDoc.title}</h2>
-                    {selectedDoc.knowledgeItemId && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300" title={t('wiki.inKnowledgeBaseTitle')}>
-                        <Database size={10} />
-                        {t('wiki.inKnowledgeBase')}
-                      </span>
-                    )}
-                    <IconButton variant="ghost" tone="gray" className="rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-emerald-500 dark:hover:bg-gray-800" label={t('wiki.regenerateTitle')} onClick={() => { setRegeneratingId(selectedDoc.id); regenerateMutation.mutate(selectedDoc.id) }}
-                      disabled={regeneratingId === selectedDoc.id}
-                      title={t('wiki.regenerateTitle')}>
-                      {regeneratingId === selectedDoc.id
-                        ? <Loader2 size={13} className="animate-spin" />
-                        : <RefreshCw size={13} />}
-                    </IconButton>
-                  </div>
-                  <p className="mt-1 text-[11px] text-gray-400">
-                    {selectedDoc.projectName} · {formatTime(selectedDoc.createdAt)}
-                    {selectedDoc.brief && ` · ${selectedDoc.brief}`}
-                  </p>
-                </header>
-                <Suspense fallback={(
-                  <div className="flex items-center justify-center gap-2 py-12 text-gray-400" role="status">
-                    <Loader2 size={18} className="animate-spin" />
-                    <span className="text-xs">{t('common:loading')}</span>
-                  </div>
-                )}>
-                  <ThemedMarkdown source={selectedDoc.content} className="text-[13px]" />
-                </Suspense>
-              </article>
-            </div>
-          ) : (
-            <div className="flex flex-1 items-center justify-center">
-              <div className="text-center">
-                <BookText size={36} className="mx-auto mb-4 text-gray-300 dark:text-gray-600" />
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
-                  {visibleSets.length > 0 ? t('wiki.pickSet') : t('wiki.empty')}
-                </p>
-                <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-gray-400">
-                  {visibleSets.length > 0
-                    ? t('wiki.pickSetHint')
-                    : t('wiki.noWikiHint')}
-                </p>
-                {visibleSets.length === 0 && (
-                  <Button variant="ghost" tone="gray" pill className="mt-5 rounded-full border border-gray-200 px-4 py-2 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800" onClick={() => navigate('/projects')}>
-                    {t('wiki.goProjects')}
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-        </div>
-      </PageContainer>
-    } />
+    </AppLayout>
   )
 }

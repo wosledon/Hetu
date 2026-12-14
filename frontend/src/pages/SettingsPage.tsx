@@ -341,33 +341,6 @@ export default function SettingsPage() {
       showSidebar={false}
       mainContent={
         <PageContainer variant="fill" className="settings-workspace">
-          <WorkbenchColumn
-            role="secondary"
-            resizable
-            storageKey="settings-nav"
-            title={t('page.title')}
-            icon={<Settings size={13} className="text-gray-400 dark:text-gray-500" />}
-            toolbar={<p className="text-balance text-[10px] leading-relaxed text-gray-400 dark:text-gray-500">{t('page.subtitle')}</p>}
-            footer={(
-              <div className="shrink-0 border-t border-gray-200/80 p-2 dark:border-white/[0.07]">
-                {settingsSections.filter((item) => item.group === 'about').map(renderNavItem)}
-              </div>
-            )}
-          >
-            <nav className="space-y-3 pb-1">
-              {SETTINGS_GROUPS.map((group) => (
-                <div key={group.key}>
-                  <div className="px-1.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-                    {t(group.labelKey)}
-                  </div>
-                  <div className="space-y-0.5">
-                    {settingsSections.filter((item) => item.group === group.key).map(renderNavItem)}
-                  </div>
-                </div>
-              ))}
-            </nav>
-          </WorkbenchColumn>
-
           {/* 分区内容独立滚动；不再套外层卡片，分区自己的分组卡就是表面层级 */}
           <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
             <div key={activeSection} className="animate-section mx-auto w-full max-w-4xl px-6 py-6 sm:px-8 sm:py-8">
@@ -455,7 +428,32 @@ export default function SettingsPage() {
         </PageContainer>
       }
     >
-      {null}
+          <WorkbenchColumn
+            role="secondary"
+            resizable
+            storageKey="settings-nav"
+            title={t('page.title')}
+            icon={<Settings size={13} className="text-gray-400 dark:text-gray-500" />}
+            toolbar={<p className="text-balance text-[10px] leading-relaxed text-gray-400 dark:text-gray-500">{t('page.subtitle')}</p>}
+            footer={(
+              <div className="shrink-0 border-t border-gray-200/80 p-2 dark:border-white/[0.07]">
+                {settingsSections.filter((item) => item.group === 'about').map(renderNavItem)}
+              </div>
+            )}
+          >
+            <nav className="space-y-3 pb-1">
+              {SETTINGS_GROUPS.map((group) => (
+                <div key={group.key}>
+                  <div className="px-1.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                    {t(group.labelKey)}
+                  </div>
+                  <div className="space-y-0.5">
+                    {settingsSections.filter((item) => item.group === group.key).map(renderNavItem)}
+                  </div>
+                </div>
+              ))}
+            </nav>
+          </WorkbenchColumn>
     </AppLayout>
   )
 }

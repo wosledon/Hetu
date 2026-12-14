@@ -326,6 +326,55 @@ export default function WorkPage() {
       mainContent={
         <PageContainer variant="fill">
           {/* 左栏：项目树（项目下挂会话），统一工作台骨架（次级栏 256px） */}
+          <WorkSessionArea
+            key={selectedSession?.id || selectedSession?.projectId || 'no-session'}
+            project={selectedProject ?? undefined}
+            session={selectedSession ?? undefined}
+            onSessionUpdated={handleSessionUpdated}
+            onSessionCreated={handleSessionCreated}
+            onStartDraft={() => selectedProject && handleStartDraftSession(selectedProject)}
+            activeFilePath={activeFilePath}
+            onClearActiveFile={() => setActiveFilePath(null)}
+            pendingContext={pendingContext}
+            agentPromptRequest={agentPromptRequest}
+            onOpenFilePath={requestOpenFile}
+            onRunCommand={requestRunCommand}
+            onInsertCode={requestInsertText}
+            onTogglePanel={() => setRightCollapsed((v) => !v)}
+            panelOpen={!rightCollapsed}
+          />
+          {/* 面板收起时不常驻右侧：只在项目会话内通过会话头部按钮打开 */}
+          {!rightCollapsed && (
+            <>
+              <div
+                onMouseDown={onDragStart}
+                className="group relative w-px shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-blue-400 dark:hover:bg-blue-500"
+                title={t('page.dragPanelWidth')}
+              >
+                <span className="absolute inset-y-0 -left-[3px] w-[7px]" />
+              </div>
+              <div className="flex shrink-0 flex-col" style={{ width: rightWidth }}>
+                <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-gray-400">{t('common:loading')}</div>}>
+                  <WorkExplorer
+                    key={selectedProject?.id}
+                    projectId={selectedProject?.id}
+                    sessionId={selectedSession?.id}
+                    sessionTitle={selectedSession?.title}
+                    panelRequest={panelRequest}
+                    onActiveFileChange={setActiveFilePath}
+                    openFileRequest={openFileRequest}
+                    onAddSelectionContext={addSelectionContext}
+                    onHandoffToAgent={handoffToAgent}
+                    insertRequest={insertRequest}
+                    commandRequest={terminalCommandRequest}
+                  />
+                </Suspense>
+              </div>
+            </>
+          )}
+        </PageContainer>
+      }
+    >
           <WorkbenchColumn
             role="secondary"
             resizable
@@ -366,55 +415,6 @@ export default function WorkPage() {
               }}
             />
           </WorkbenchColumn>
-
-          <WorkSessionArea
-            key={selectedSession?.id || selectedSession?.projectId || 'no-session'}
-            project={selectedProject ?? undefined}
-            session={selectedSession ?? undefined}
-            onSessionUpdated={handleSessionUpdated}
-            onSessionCreated={handleSessionCreated}
-            onStartDraft={() => selectedProject && handleStartDraftSession(selectedProject)}
-            activeFilePath={activeFilePath}
-            onClearActiveFile={() => setActiveFilePath(null)}
-            pendingContext={pendingContext}
-            agentPromptRequest={agentPromptRequest}
-            onOpenFilePath={requestOpenFile}
-            onRunCommand={requestRunCommand}
-            onInsertCode={requestInsertText}
-            onTogglePanel={() => setRightCollapsed((v) => !v)}
-            panelOpen={!rightCollapsed}
-          />
-          {/* 面板收起时不常驻右侧：只在项目会话内通过会话头部按钮打开 */}
-          {!rightCollapsed && (
-            <>
-              <div
-                onMouseDown={onDragStart}
-                className="group relative w-px shrink-0 cursor-col-resize bg-gray-200 transition-colors hover:bg-blue-400 dark:bg-gray-800 dark:hover:bg-blue-500"
-                title={t('page.dragPanelWidth')}
-              >
-                <span className="absolute inset-y-0 -left-[3px] w-[7px]" />
-              </div>
-              <div className="flex shrink-0 flex-col border-l border-gray-200 dark:border-gray-800" style={{ width: rightWidth }}>
-                <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-gray-400">{t('common:loading')}</div>}>
-                  <WorkExplorer
-                    key={selectedProject?.id}
-                    projectId={selectedProject?.id}
-                    sessionId={selectedSession?.id}
-                    sessionTitle={selectedSession?.title}
-                    panelRequest={panelRequest}
-                    onActiveFileChange={setActiveFilePath}
-                    openFileRequest={openFileRequest}
-                    onAddSelectionContext={addSelectionContext}
-                    onHandoffToAgent={handoffToAgent}
-                    insertRequest={insertRequest}
-                    commandRequest={terminalCommandRequest}
-                  />
-                </Suspense>
-              </div>
-            </>
-          )}
-        </PageContainer>
-      }
-    />
+    </AppLayout>
   )
 }

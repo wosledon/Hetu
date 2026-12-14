@@ -540,8 +540,8 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
           <UpdatePanel />
           <div className="flex min-h-0 min-w-0 flex-1">
           {showSidebar && <Sidebar />}
-          <div className="m-2 flex min-w-0 flex-1 overflow-hidden rounded-xl bg-[var(--region-content)] [box-shadow:var(--glass-shadow)]">
-            {children}
+          {children}
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-[var(--region-content)] [box-shadow:var(--glass-shadow)]">
             {mainContent}
           </div>
           </div>

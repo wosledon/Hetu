@@ -220,18 +220,6 @@ export default function ProjectsPage() {
   return (
     <AppLayout showSidebar={false} mainContent={
       <PageContainer variant="fill">
-        <ProjectsSidebar
-          groups={groups}
-          projects={projects}
-          filter={filter}
-          onFilterChange={setFilter}
-          onManageGroups={() => setGroupManagerOpen(true)}
-          onMoveToGroup={(projectId, groupId) => {
-            const project = projects.find((p) => p.id === projectId)
-            if (project) moveToGroup(project, groupId)
-          }}
-        />
-
         <div className="flex min-w-0 flex-1 flex-col">
           {/* 页头 */}
           <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-gray-200/80 bg-[var(--region-content)] px-6 py-4 dark:border-white/[0.07] ">
@@ -549,7 +537,19 @@ export default function ProjectsPage() {
           />
         )}
       </PageContainer>
-    } />
+    }>
+        <ProjectsSidebar
+          groups={groups}
+          projects={projects}
+          filter={filter}
+          onFilterChange={setFilter}
+          onManageGroups={() => setGroupManagerOpen(true)}
+          onMoveToGroup={(projectId, groupId) => {
+            const project = projects.find((p) => p.id === projectId)
+            if (project) moveToGroup(project, groupId)
+          }}
+        />
+    </AppLayout>
   )
 }
 
