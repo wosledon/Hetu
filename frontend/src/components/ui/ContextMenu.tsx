@@ -307,8 +307,6 @@ function MenuPanel({ items, x, y, depth, minWidth, onClose, onCloseSelf, header,
  * 模态框早已抽成 ui/Modal，这里把菜单也收成同一层。
  */
 export default function ContextMenu({ anchor, items, onClose, minWidth = 160, header }: ContextMenuProps) {
-  const rootRef = useRef<HTMLDivElement>(null)
-
   // 外点关闭：用一个 data 属性覆盖根面板与所有子面板，不必层层传 ref
   useLayoutEffect(() => {
     if (!anchor) return
@@ -329,20 +327,18 @@ export default function ContextMenu({ anchor, items, onClose, minWidth = 160, he
 
   if (!anchor) return null
 
-  return (
-    <div ref={rootRef}>
-      {createPortal(
-        <MenuPanel
-          items={items}
-          x={anchor.x}
-          y={anchor.y}
-          depth={0}
-          minWidth={minWidth}
-          onClose={onClose}
-          header={header}
-        />,
-        document.body,
-      )}
-    </div>
+  // 直接 portal，不在调用处留包裹节点：零宽 div 落进 gap-flex 行会多挤出一条 gap，
+  // 触发器随开合跳动、锚点也随之失准
+  return createPortal(
+    <MenuPanel
+      items={items}
+      x={anchor.x}
+      y={anchor.y}
+      depth={0}
+      minWidth={minWidth}
+      onClose={onClose}
+      header={header}
+    />,
+    document.body,
   )
 }
