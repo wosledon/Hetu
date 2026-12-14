@@ -10,7 +10,7 @@ import MultiSelect from '../components/MultiSelect'
 import { useConfirm } from '../components/confirm'
 import {
   Badge, Button, Card, Checkbox, Chip, ContextMenu, EmptyState, FileInput, IconButton, Input, Modal,
-  PageContainer, Pagination, PillTabs, SearchInput, Slider, Spinner, SurfaceButton, Switch, Textarea,
+  PageContainer, Pagination, PillTabs, RailSeparator, SearchInput, Slider, Spinner, SurfaceButton, Switch, Textarea,
   ToolbarToggle, Tooltip, TreeRow, WorkbenchColumn, type Tone,
 } from '../components/ui'
 import { SOLID } from '../components/ui/tones'
@@ -1049,6 +1049,9 @@ export default function ComponentsPage() {
                 <SpecRow label={t('components:status.usageBadge')}>
                   <AgentUsageBadge usage={DEMO_USAGE} />
                   <AgentUsageBadge usage={DEMO_USAGE} compact />
+                </SpecRow>
+                <SpecRow label={t('components:status.railSeparator')}>
+                  <RailSeparator />
                 </SpecRow>
                 <SpecRow label={t('components:status.tags')}>
                   {TAG_DEMO_COLORS.map((color) => {

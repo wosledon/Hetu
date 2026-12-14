@@ -26,6 +26,7 @@ export { default as WorkbenchColumn, WORKBENCH_SECONDARY_WIDTH, WORKBENCH_LIST_W
 export type { WorkbenchColumnProps } from './WorkbenchColumn'
 export { default as ResizeHandle } from './ResizeHandle'
 export type { ResizeHandleProps } from './ResizeHandle'
+export { default as RailSeparator } from './RailSeparator'
 export { default as Input } from './Input'
 export type { InputProps } from './Input'
 export { default as Textarea } from './Textarea'

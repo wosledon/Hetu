@@ -15,7 +15,7 @@ import { useUIStore } from '../stores/uiStore'
 import { getNavItem, resolveNavItems } from '../utils/navItems'
 import { CHAT_COMFORT_WIDTH } from '../utils/columnWidth'
 import { inboxService } from '../services/inboxService'
-import { IconButton, ResizeHandle, Tooltip, SurfaceButton } from './ui'
+import { IconButton, ResizeHandle, Tooltip, SurfaceButton, RailSeparator } from './ui'
 import { isTauri } from '../utils/tauri'
 
 interface AppLayoutProps {
@@ -340,16 +340,9 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
       </SlidingPill>
     )
 
-  /** 分组符：居中三粒圆点（不是线也不改底色），上下留白统一 8px（轨内 gap2+my6 / 轨外 gap6+my2） */
-  const railSeparatorDots = (
-    <>
-      <span className="h-[3px] w-[3px] rounded-full bg-gray-400/70 dark:bg-white/30" />
-      <span className="h-[3px] w-[3px] rounded-full bg-gray-400/70 dark:bg-white/30" />
-      <span className="h-[3px] w-[3px] rounded-full bg-gray-400/70 dark:bg-white/30" />
-    </>
-  )
-  const railSeparatorInnerClass = 'my-[6px] flex shrink-0 items-center justify-center gap-1'
-  const railSeparatorOuterClass = 'my-[2px] flex shrink-0 items-center justify-center gap-1'
+  /** 分组符：河图点阵 SVG 饰线（渐隐发丝 + 双点 + 菱形），上下留白统一 8px（轨内 gap2+my6 / 轨外 gap6+my2） */
+  const railSeparatorInnerClass = 'my-[6px] flex shrink-0 items-center justify-center'
+  const railSeparatorOuterClass = 'my-[2px] flex shrink-0 items-center justify-center'
 
   /** 动态区内容（含「更多」）：垂直列表托进浅色 tray，垂直胶囊同轨平铺 */
   const dynamicRailBlock = (
@@ -429,10 +422,10 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
         <>
           {railFixedItems.map(renderVerticalNavButton)}
 
-          {/* 固定/动态分组：居中三点符；动态区空时不画 */}
+          {/* 固定/动态分组：河图点阵饰线；动态区空时不画 */}
           {hasDynamicRail && (
             <>
-              <div className={railSeparatorInnerClass}>{railSeparatorDots}</div>
+              <div className={railSeparatorInnerClass}><RailSeparator /></div>
               {dynamicRailBlock}
             </>
           )}
@@ -441,7 +434,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
 
       {isListExpanded ? (
         <>
-          <div className={railSeparatorOuterClass}>{railSeparatorDots}</div>
+          <div className={railSeparatorOuterClass}><RailSeparator /></div>
           <RailProjects />
         </>
       ) : <div className="flex-1" data-rail-spacer="" />}

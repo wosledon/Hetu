@@ -136,6 +136,7 @@ export default {
     desc: 'Badges, status dots, keycaps, loading and empty states.',
     badges: 'Badges',
     usageBadge: 'Usage badge',
+    railSeparator: 'Rail separator',
     running: 'Running',
     waiting: 'Waiting approval',
     failed: 'Failed',
