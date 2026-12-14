@@ -441,6 +441,10 @@ export const FONT_FAMILY_PRESETS: { key: FontFamilyKey; stack: string }[] = [
 /** 正文字号预设（px）：作用于 html，Tailwind 的 rem 体系整体缩放 */
 export const FONT_SIZE_PRESETS = [14, 16, 18, 20]
 
+/** 正文字号可调范围（px）：与 applyFontSize / editorFontSize 的钳制一致 */
+export const FONT_SIZE_MIN = 12
+export const FONT_SIZE_MAX = 24
+
 /** 界面缩放预设（百分比，100 = 原始大小） */
 export const UI_ZOOM_PRESETS = [80, 90, 100, 110, 125]
 
@@ -455,13 +459,26 @@ export function editorFontSize(fontSize: number): number {
 const clamp = (value: number, min: number, max: number, fallback: number) =>
   Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
 
+/** 自定义字体名 → CSS 字体栈：去掉引号/反斜杠防止破坏 CSS，回退到系统默认栈保证缺字时不缺显示 */
+export function customFontStack(name: string): string {
+  const cleaned = name.trim().replace(/["\\]/g, '')
+  if (!cleaned) return FONT_FAMILY_PRESETS[0].stack
+  return `"${cleaned}", ${FONT_FAMILY_PRESETS[0].stack}`
+}
+
+/** 字体设置值（预设 key 或自定义字体名）→ 实际 CSS 字体栈 */
+export function fontFamilyStack(value: string): string {
+  const preset = FONT_FAMILY_PRESETS.find((p) => p.key === value)
+  return preset ? preset.stack : customFontStack(value)
+}
+
 /** 把界面字体写到 :root（内联优先级高于 index.css，未显式设 font-family 的子元素全部继承） */
-export function applyFontFamily(key: string): void {
+export function applyFontFamily(value: string): void {
   const root = document.documentElement
-  const preset = FONT_FAMILY_PRESETS.find((p) => p.key === key) ?? FONT_FAMILY_PRESETS[0]
+  const stack = fontFamilyStack(value)
   // font-sans 工具类引用 Tailwind 主题变量，一并覆盖保持一致
-  root.style.setProperty('--font-sans', preset.stack)
-  root.style.fontFamily = preset.stack
+  root.style.setProperty('--font-sans', stack)
+  root.style.fontFamily = stack
 }
 
 /** 正文字号：改 html 的 font-size，rem 单位的文字与间距整体等比缩放 */

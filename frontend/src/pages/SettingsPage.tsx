@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import AppLayout from '../components/AppLayout'
-import { ACCENT_PRESETS, BACKGROUND_PRESETS, FONT_FAMILY_PRESETS, FONT_SIZE_PRESETS, REGION_PALETTES, UI_ZOOM_PRESETS, backgroundPreviewStyle, isRegionPaletteKey, type AccentKey, type BackgroundKey, type FontFamilyKey, type RegionPaletteKey } from '../utils/appearance'
+import { ACCENT_PRESETS, BACKGROUND_PRESETS, FONT_FAMILY_PRESETS, FONT_SIZE_PRESETS, FONT_SIZE_MIN, FONT_SIZE_MAX, REGION_PALETTES, UI_ZOOM_PRESETS, backgroundPreviewStyle, fontFamilyStack, isRegionPaletteKey, type AccentKey, type BackgroundKey, type RegionPaletteKey } from '../utils/appearance'
+import { querySystemFonts, FALLBACK_FONTS } from '../utils/systemFonts'
 import { useIsDark } from '../hooks/useIsDark'
 import AboutSection from '../components/AboutSection'
 import AiSettings from '../components/AiSettings'
@@ -14,7 +15,7 @@ import CompressionSettings from '../components/CompressionSettings'
 import DreamSettings from '../components/DreamSettings'
 import WorktreeCleanupSettings from '../components/WorktreeCleanupSettings'
 import WorktreeLocationSettings from '../components/WorktreeLocationSettings'
-import Select from '../components/Select'
+import Select, { type SelectOption } from '../components/Select'
 import { useUIStore, type TooltipSidePref, type TooltipStyle } from '../stores/uiStore'
 import { settingService } from '../services/settingService'
 import { aiProviderService } from '../services/aiProviderService'
@@ -22,7 +23,7 @@ import { applyLanguage } from '../i18n'
 import { DEFAULT_DYNAMIC_NAV_ITEMS, DEFAULT_FIXED_NAV_ITEMS, reorderNavPaths, resolveNavItems, sanitizeNavPaths, type NavItem } from '../utils/navItems'
 import { recoverableQueryOptions } from '../utils/queryClient'
 import type { IAppSettingsSnapshot } from '../types'
-import { Badge, Button, Input, PageContainer, Switch, Textarea, SurfaceButton, WorkbenchColumn } from '../components/ui'
+import { Badge, Button, Input, PageContainer, Slider, Switch, Textarea, SurfaceButton, WorkbenchColumn } from '../components/ui'
 
 type Theme = 'light' | 'dark' | 'system'
 type SettingsSection = 'app' | 'appearance' | 'navigation' | 'models' | 'ai' | 'database' | 'trash' | 'workspace' | 'cost' | 'memory' | 'about'
@@ -92,7 +93,6 @@ const tooltipPreviewStyles: Record<TooltipStyle, string> = {
 }
 
 /** 正文字号预设 → 文案 key（避免用数字做 i18n key） */
-const fontSizeLabels: Record<number, string> = { 14: 'small', 16: 'standard', 18: 'large', 20: 'xlarge' }
 
 /** 语言选项：名称用各自语言书写（中/English），与主题卡片同一套视觉 */
 const languageOptions = [
@@ -170,8 +170,8 @@ export default function SettingsPage() {
     if (background && BACKGROUND_PRESETS.some((p) => p.key === background)) setBackground(background as BackgroundKey)
     if (isRegionPaletteKey(snapshot.regionPalette)) setRegionPalette(snapshot.regionPalette)
     setGlass(snapshot.glassEffect !== 'false')
-    const font = FONT_FAMILY_PRESETS.find((p) => p.key === snapshot.fontFamily)
-    if (font) setFontFamily(font.key)
+    // 字体值兼容预设 key 与自定义字体名（任意非空字符串）
+    if (snapshot.fontFamily?.trim()) setFontFamily(snapshot.fontFamily.trim())
     const size = Number.parseInt(snapshot.fontSize ?? '', 10)
     if (Number.isFinite(size)) setFontSize(size)
     const zoom = Number.parseInt(snapshot.uiZoom ?? '', 10)
@@ -252,7 +252,7 @@ export default function SettingsPage() {
   }
 
   // 界面字体：立即切换，同时落库
-  const handleFontFamilyChange = (value: FontFamilyKey) => {
+  const handleFontFamilyChange = (value: string) => {
     setFontFamily(value)
     setSetting.mutate({ key: 'FontFamily', value })
   }
@@ -637,7 +637,7 @@ function AppearanceSettingsSection({
 }: {
   theme: Theme
   snapshot: IAppSettingsSnapshot | undefined
-  fontFamily: FontFamilyKey
+  fontFamily: string
   fontSize: number
   uiZoom: number
   onThemeChange: (v: Theme) => void
@@ -646,7 +646,7 @@ function AppearanceSettingsSection({
   regionPalette: RegionPaletteKey
   onRegionPaletteChange: (v: RegionPaletteKey) => void
   onGlassChange: (v: boolean) => void
-  onFontFamilyChange: (v: FontFamilyKey) => void
+  onFontFamilyChange: (v: string) => void
   onFontSizeChange: (v: number) => void
   onUiZoomChange: (v: number) => void
 }) {
@@ -661,6 +661,41 @@ function AppearanceSettingsSection({
     (snapshot?.themeAccent as 'blue') ?? 'blue'
   const background: 'solid' | 'palette' | 'dawn' | 'dusk' | 'grid' | 'dots' | 'aurora' =
     (snapshot?.background as 'solid') ?? 'solid'
+
+  // 系统字体枚举：Local Font Access API 可用时列全量，否则回退常见字体表
+  const [systemFonts, setSystemFonts] = useState<string[]>(FALLBACK_FONTS)
+  useEffect(() => {
+    let alive = true
+    void querySystemFonts().then((fonts) => { if (alive) setSystemFonts(fonts) })
+    return () => { alive = false }
+  }, [])
+
+  const isPresetFont = FONT_FAMILY_PRESETS.some((p) => p.key === fontFamily)
+  const fontOptions = useMemo<SelectOption[]>(() => {
+    const presets: SelectOption[] = FONT_FAMILY_PRESETS.map((p) => ({
+      value: p.key,
+      label: t(`appearance.fontFamily.${p.key}`),
+      description: t(`appearance.fontFamilyDesc.${p.key}`),
+      group: t('appearance.fontPresetGroup'),
+    }))
+    const systems: SelectOption[] = systemFonts.map((f) => ({ value: f, label: f, group: t('appearance.fontSystemGroup') }))
+    // 自定义字体名不在枚举里时补一项，保证触发器能显示当前值
+    if (fontFamily && !isPresetFont && !systemFonts.includes(fontFamily)) {
+      systems.unshift({ value: fontFamily, label: fontFamily, group: t('appearance.fontSystemGroup') })
+    }
+    return [...presets, ...systems]
+  }, [systemFonts, fontFamily, isPresetFont, t])
+
+  const applyCustomFont = (raw: string) => {
+    const name = raw.trim().replace(/["\\]/g, '')
+    if (name && name !== fontFamily) onFontFamilyChange(name)
+  }
+  const applyCustomSize = (raw: string) => {
+    const n = Number.parseInt(raw, 10)
+    if (!Number.isFinite(n)) return
+    const clamped = Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, n))
+    if (clamped !== fontSize) onFontSizeChange(clamped)
+  }
   return (
     <div className="space-y-8">
       <div>
@@ -898,32 +933,32 @@ function AppearanceSettingsSection({
           <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('appearance.fontTitle')}</h3>
           <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">{t('appearance.fontSubtitle')}</p>
         </div>
-        <div className="grid grid-cols-3 gap-3">
-          {FONT_FAMILY_PRESETS.map((preset) => {
-            const isActive = fontFamily === preset.key
-            return (
-              <SurfaceButton
-                key={preset.key}
-                onClick={() => onFontFamilyChange(preset.key)}
-                className={`group flex flex-col items-center gap-2 rounded-xl border px-3 py-4 transition-all duration-200 ${
-                  isActive
-                    ? 'border-blue-500 bg-blue-50/60  dark:border-blue-400/60 dark:bg-blue-950/30'
-                    : 'border-gray-200/80 hover:border-blue-200 hover:bg-blue-50/60 dark:border-white/[0.08] dark:hover:border-blue-500/30 dark:hover:bg-blue-950/20'
-                }`}
-              >
-                <span
-                  className="text-2xl leading-none text-gray-800 dark:text-gray-100"
-                  style={{ fontFamily: preset.stack }}
-                >
-                  {t('appearance.fontPreview')}
-                </span>
-                <span className={`text-xs font-medium ${isActive ? 'text-blue-700 dark:text-blue-200' : 'text-gray-600 dark:text-gray-300'}`}>
-                  {t(`appearance.fontFamily.${preset.key}`)}
-                </span>
-                <span className="text-[11px] text-gray-400 dark:text-gray-500">{t(`appearance.fontFamilyDesc.${preset.key}`)}</span>
-              </SurfaceButton>
-            )
-          })}
+        <div className="space-y-3">
+          <Select
+            value={fontFamily}
+            onChange={onFontFamilyChange}
+            options={fontOptions}
+            searchable
+            searchPlaceholder={t('appearance.fontSearch')}
+            ariaLabel={t('appearance.fontTitle')}
+          />
+          <Input
+            key={fontFamily}
+            size="sm"
+            defaultValue={isPresetFont ? '' : fontFamily}
+            placeholder={t('appearance.fontCustomPlaceholder')}
+            aria-label={t('appearance.fontCustom')}
+            onKeyDown={(e) => { if (e.key === 'Enter') applyCustomFont(e.currentTarget.value) }}
+            onBlur={(e) => applyCustomFont(e.currentTarget.value)}
+          />
+          <div className="flex items-center gap-3 rounded-xl border border-gray-100 bg-[var(--region-card-soft)] px-4 py-3 dark:border-white/[0.06]">
+            <span className="text-2xl leading-none text-gray-800 dark:text-gray-100" style={{ fontFamily: fontFamilyStack(fontFamily) }}>
+              {t('appearance.fontPreview')} Aa 123
+            </span>
+            <span className="truncate text-xs text-gray-400 dark:text-gray-500">
+              {isPresetFont ? t(`appearance.fontFamily.${fontFamily}`) : fontFamily}
+            </span>
+          </div>
         </div>
         <p className="mt-3 text-[11px] text-gray-400 dark:text-gray-500">{t('appearance.fontHint')}</p>
       </div>
@@ -934,28 +969,44 @@ function AppearanceSettingsSection({
           <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('appearance.fontSizeTitle')}</h3>
           <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">{t('appearance.fontSizeSubtitle')}</p>
         </div>
-        <div className="grid grid-cols-4 gap-3">
-          {FONT_SIZE_PRESETS.map((size) => {
-            const isActive = fontSize === size
-            return (
-              <SurfaceButton
-                key={size}
-                onClick={() => onFontSizeChange(size)}
-                className={`group flex flex-col items-center gap-1.5 rounded-xl border px-3 py-4 transition-all duration-200 ${
-                  isActive
-                    ? 'border-blue-500 bg-blue-50/60  dark:border-blue-400/60 dark:bg-blue-950/30'
-                    : 'border-gray-200/80 hover:border-blue-200 hover:bg-blue-50/60 dark:border-white/[0.08] dark:hover:border-blue-500/30 dark:hover:bg-blue-950/20'
-                }`}
-              >
-                <span className="leading-none text-gray-800 dark:text-gray-100" style={{ fontSize: `${size}px` }}>
-                  {t('appearance.fontSizePreview')}
-                </span>
-                <span className={`text-xs font-medium ${isActive ? 'text-blue-700 dark:text-blue-200' : 'text-gray-600 dark:text-gray-300'}`}>
-                  {t(`appearance.fontSize.${fontSizeLabels[size]}`)}
-                </span>
-              </SurfaceButton>
-            )
-          })}
+        <div className="flex items-center gap-4">
+          <Slider
+            tone="blue"
+            min={FONT_SIZE_MIN}
+            max={FONT_SIZE_MAX}
+            step={1}
+            value={fontSize}
+            onChange={(e) => onFontSizeChange(Number(e.target.value))}
+            aria-label={t('appearance.fontSizeTitle')}
+            className="flex-1"
+          />
+          <div className="w-24 shrink-0">
+            <Input
+              key={fontSize}
+              size="sm"
+              type="number"
+              min={FONT_SIZE_MIN}
+              max={FONT_SIZE_MAX}
+              defaultValue={fontSize}
+              aria-label={t('appearance.fontSizeTitle')}
+              onKeyDown={(e) => { if (e.key === 'Enter') applyCustomSize(e.currentTarget.value) }}
+              onBlur={(e) => applyCustomSize(e.currentTarget.value)}
+              iconRight={<span className="text-[11px] text-gray-400">px</span>}
+            />
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {FONT_SIZE_PRESETS.map((size) => (
+            <SurfaceButton
+              key={size}
+              variant="card"
+              selected={fontSize === size}
+              onClick={() => onFontSizeChange(size)}
+              className="flex w-auto items-center justify-center px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-300"
+            >
+              {size}px
+            </SurfaceButton>
+          ))}
         </div>
         <p className="mt-3 text-[11px] text-gray-400 dark:text-gray-500">{t('appearance.fontSizeHint')}</p>
       </div>

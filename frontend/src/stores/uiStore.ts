@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AccentKey, BackgroundKey, FontFamilyKey, RegionPaletteKey } from '../utils/appearance';
+import type { AccentKey, BackgroundKey, RegionPaletteKey } from '../utils/appearance';
 import { DEFAULT_DYNAMIC_NAV_ITEMS, DEFAULT_FIXED_NAV_ITEMS } from '../utils/navItems';
 
 type Theme = 'light' | 'dark' | 'system';
@@ -28,8 +28,8 @@ interface UIState {
   regionPalette: RegionPaletteKey;
   /** 毛玻璃（亚克力）材质开关 */
   glass: boolean;
-  /** 界面字体 */
-  fontFamily: FontFamilyKey;
+  /** 界面字体：预设 key（system/sans/serif）或自定义字体名 */
+  fontFamily: string;
   /** 正文字号（px，作用于 html） */
   fontSize: number;
   /** 界面缩放（百分比，100 = 原始大小） */
@@ -68,7 +68,7 @@ interface UIState {
   setBackground: (background: BackgroundKey) => void;
   setRegionPalette: (palette: RegionPaletteKey) => void;
   setGlass: (glass: boolean) => void;
-  setFontFamily: (fontFamily: FontFamilyKey) => void;
+  setFontFamily: (fontFamily: string) => void;
   setFontSize: (fontSize: number) => void;
   setUiZoom: (uiZoom: number) => void;
   toggleSidebar: () => void;

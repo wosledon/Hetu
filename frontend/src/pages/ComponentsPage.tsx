@@ -641,6 +641,7 @@ export default function ComponentsPage() {
   const [treeExpanded, setTreeExpanded] = useState(true)
   const [demoToggle, setDemoToggle] = useState(true)
   const [switchDemo, setSwitchDemo] = useState(true)
+  const [sliderDemo, setSliderDemo] = useState(0.5)
   const fileDemoRef = useRef<HTMLInputElement>(null)
 
   const scrollTo = (key: SectionKey) => {
@@ -823,7 +824,8 @@ export default function ComponentsPage() {
                   </label>
                   <Checkbox />
                   <Checkbox tone="rose" defaultChecked size="md" />
-                  <Slider defaultValue={0.5} min={0} max={1} step={0.1} className="w-40" aria-label="Slider" />
+                  <Slider value={sliderDemo} onChange={(e) => setSliderDemo(Number(e.target.value))} min={0} max={1} step={0.1} className="w-40" aria-label="Slider" />
+                  <Slider tone="blue" value={sliderDemo} onChange={(e) => setSliderDemo(Number(e.target.value))} min={0} max={1} step={0.1} className="w-40" aria-label="Slider blue" />
                 </SpecRow>
                 <SpecRow label="FileInput">
                   <FileInput ref={fileDemoRef} accept=".json" />
