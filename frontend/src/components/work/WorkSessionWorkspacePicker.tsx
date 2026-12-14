@@ -84,7 +84,7 @@ export default function WorkSessionWorkspacePicker({ session, onChanged, variant
 
   const triggerClass = (active: boolean, worktree = false) =>
     inline
-      ? `inline-flex max-w-[11rem] items-center gap-0.5 underline decoration-gray-300 underline-offset-[3px] transition-colors hover:decoration-blue-400 disabled:opacity-60 text-[13px] font-medium ${
+      ? `inline-flex max-w-[11rem] items-center gap-0.5 underline decoration-gray-300 underline-offset-[3px] transition-colors hover:decoration-blue-400 disabled:opacity-60 text-[14px] font-medium ${
         active
           ? worktree
             ? 'text-emerald-600 dark:text-emerald-300'

@@ -1866,7 +1866,7 @@ export default function WorkSessionArea({
       <div className={emptyConversation ? 'flex min-h-0 w-full flex-1 flex-col justify-center px-4 pb-24 pt-6 sm:px-6' : 'shrink-0 px-4 pb-5 pt-2 sm:px-6'}>
         {emptyConversation && (
           /* 首屏一行词：工作区/分支以下划线文字嵌入句中，点击下拉切换 */
-          <div className="mx-auto mb-6 flex w-full max-w-4xl flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[13px] text-gray-500 dark:text-gray-400">
+          <div className="mx-auto mb-6 flex w-full max-w-4xl flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[15px] tracking-wide text-gray-500 sm:text-base dark:text-gray-400">
             <span>{t('session.emptyLineBefore', { project: project?.name ?? '' })}</span>
             {!sessionStarted && <WorkSessionWorkspacePicker session={session} onChanged={onSessionUpdated} variant="inline" />}
             <span>{t('session.emptyLineAfter')}</span>
