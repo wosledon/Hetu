@@ -7,6 +7,7 @@ export default {
     general: '通用',
     ai: '智能',
     data: '数据与工作区',
+    pages: '功能管理',
     about: '关于',
   },
   language: {

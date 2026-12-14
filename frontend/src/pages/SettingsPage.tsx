@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Settings, Trash2, Monitor, Sun, Moon, ChevronDown, ChevronUp, GripVertical, RotateCcw, Menu, Columns2, PanelLeft, Coins, PanelTop, GalleryVerticalEnd, AlignLeft, Info, Brain, FolderGit2, Palette, Bot, Cpu, Database, Sparkles, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react'
+import { Settings, Trash2, Monitor, Sun, Moon, ChevronDown, ChevronUp, GripVertical, RotateCcw, Menu, Columns2, PanelLeft, Coins, PanelTop, GalleryVerticalEnd, AlignLeft, Info, Brain, FolderGit2, Palette, Bot, Cpu, Database, Sparkles, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -20,7 +20,7 @@ import { useUIStore, type TooltipSidePref, type TooltipStyle } from '../stores/u
 import { settingService } from '../services/settingService'
 import { aiProviderService } from '../services/aiProviderService'
 import { applyLanguage } from '../i18n'
-import { DEFAULT_DYNAMIC_NAV_ITEMS, DEFAULT_FIXED_NAV_ITEMS, reorderNavPaths, resolveNavItems, sanitizeNavPaths, type NavItem } from '../utils/navItems'
+import { DEFAULT_DYNAMIC_NAV_ITEMS, DEFAULT_FIXED_NAV_ITEMS, SETTINGS_NAV_PATHS, isSettingsNavPath, reorderNavPaths, resolveNavItems, sanitizeNavPaths, type NavItem } from '../utils/navItems'
 import { recoverableQueryOptions } from '../utils/queryClient'
 import type { IAppSettingsSnapshot } from '../types'
 import { Badge, Button, Input, PageContainer, Slider, Switch, Textarea, SurfaceButton, WorkbenchColumn } from '../components/ui'
@@ -47,8 +47,9 @@ const SETTINGS_GROUPS = [
   { key: 'general', labelKey: 'groups.general' },
   { key: 'ai', labelKey: 'groups.ai' },
   { key: 'data', labelKey: 'groups.data' },
+  { key: 'pages', labelKey: 'groups.pages' },
   { key: 'about', labelKey: 'groups.about' },
-] satisfies { key: 'general' | 'ai' | 'data' | 'about'; labelKey: string }[]
+] satisfies { key: 'general' | 'ai' | 'data' | 'pages' | 'about'; labelKey: string }[]
 
 const themeOptions = [
   { key: 'system' as Theme, labelKey: 'appearance.themeSystem', descKey: 'appearance.themeSystemDesc', icon: Monitor },
@@ -331,6 +332,24 @@ export default function SettingsPage() {
     )
   }
 
+  /** 功能管理组：原动态区入口，点击跳转到对应页面 */
+  const renderPageLink = (item: NavItem) => {
+    const Icon = item.icon
+    return (
+      <SurfaceButton
+        key={item.path}
+        type="button"
+        variant="row"
+        onClick={() => navigate(item.path)}
+        className="flex items-center gap-2 px-2.5 py-1.5 text-[13px] font-medium text-gray-600 dark:text-gray-300"
+      >
+        <Icon size={14} className="shrink-0 text-gray-400 dark:text-gray-500" />
+        <span className="min-w-0 flex-1 truncate">{t(item.labelKey)}</span>
+        <ArrowUpRight size={12} className="shrink-0 text-gray-300 dark:text-gray-600" />
+      </SurfaceButton>
+    )
+  }
+
   return (
     <AppLayout
       showSidebar={false}
@@ -437,7 +456,9 @@ export default function SettingsPage() {
                     {t(group.labelKey)}
                   </div>
                   <div className="space-y-0.5">
-                    {settingsSections.filter((item) => item.group === group.key).map(renderNavItem)}
+                    {group.key === 'pages'
+                      ? resolveNavItems(SETTINGS_NAV_PATHS).map(renderPageLink)
+                      : settingsSections.filter((item) => item.group === group.key).map(renderNavItem)}
                   </div>
                 </div>
               ))}
@@ -1104,8 +1125,8 @@ function NavigationSettingsSection({
   const [dragging, setDragging] = useState<NavDragState | null>(null)
   const [dropTarget, setDropTarget] = useState<{ zone: NavZone; index: number } | null>(null)
 
-  const fixedItems = useMemo(() => resolveNavItems(fixedNavItems), [fixedNavItems])
-  const dynamicItems = useMemo(() => resolveNavItems(dynamicNavItems), [dynamicNavItems])
+  const fixedItems = useMemo(() => resolveNavItems(fixedNavItems).filter((item) => !isSettingsNavPath(item.path)), [fixedNavItems])
+  const dynamicItems = useMemo(() => resolveNavItems(dynamicNavItems).filter((item) => !isSettingsNavPath(item.path)), [dynamicNavItems])
   const pinnedSet = useMemo(() => new Set(pinnedNavItems), [pinnedNavItems])
 
   const handleDragStart = (path: string, from: NavZone) => setDragging({ path, from })

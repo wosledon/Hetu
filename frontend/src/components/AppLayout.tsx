@@ -12,7 +12,7 @@ import UpdatePanel from './UpdatePanel'
 import SlidingPill from './SlidingPill'
 import { segmentButtonClass, segmentTextClass } from '../utils/styles'
 import { useUIStore } from '../stores/uiStore'
-import { getNavItem, resolveNavItems } from '../utils/navItems'
+import { getNavItem, isSettingsNavPath, resolveNavItems } from '../utils/navItems'
 import { inboxService } from '../services/inboxService'
 import { IconButton, PillTabs, Tooltip, SurfaceButton } from './ui'
 import { isTauri } from '../utils/tauri'
@@ -118,15 +118,18 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
   const [railCompact, setRailCompact] = useState(lastRailCompact)
 
   // 固定区 / 动态区都由设置里的拖动结果决定：固定区恒显示，动态区按开关分流到导航或「更多」
+  // 已移入设置页的入口不参与主导航（历史设置里残留的成员也在此过滤）
   const pinnedSet = useMemo(() => new Set(pinnedNavItems), [pinnedNavItems])
-  const fixedItems = useMemo(() => resolveNavItems(fixedNavPaths), [fixedNavPaths])
+  const fixedZonePaths = useMemo(() => fixedNavPaths.filter((path) => !isSettingsNavPath(path)), [fixedNavPaths])
+  const dynamicZonePaths = useMemo(() => dynamicNavPaths.filter((path) => !isSettingsNavPath(path)), [dynamicNavPaths])
+  const fixedItems = useMemo(() => resolveNavItems(fixedZonePaths), [fixedZonePaths])
   const pinnedItems = useMemo(
-    () => resolveNavItems(dynamicNavPaths).filter((item) => pinnedSet.has(item.path)),
-    [dynamicNavPaths, pinnedSet],
+    () => resolveNavItems(dynamicZonePaths).filter((item) => pinnedSet.has(item.path)),
+    [dynamicZonePaths, pinnedSet],
   )
   const unpinnedItems = useMemo(
-    () => resolveNavItems(dynamicNavPaths).filter((item) => !pinnedSet.has(item.path)),
-    [dynamicNavPaths, pinnedSet],
+    () => resolveNavItems(dynamicZonePaths).filter((item) => !pinnedSet.has(item.path)),
+    [dynamicZonePaths, pinnedSet],
   )
 
   const isVertical = navStyle === 'vertical' || isVerticalList
@@ -169,14 +172,14 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
       const lm = lastMoreItemData ? 1 : 0
       const more = unpinnedItems.length > 0 ? 1 : 0
       // 展开态要把「动态区全部入口」都平铺出来：用动态区总数估算增量
-      const delta = (dynamicNavPaths.length - pinnedItems.length - lm - more) * itemWithGap
+      const delta = (dynamicZonePaths.length - pinnedItems.length - lm - more) * itemWithGap
       if (el.clientHeight - content >= delta - 1) apply(false)
     }
     check()
     const observer = new ResizeObserver(check)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [isVertical, dynamicNavPaths.length, pinnedItems.length, unpinnedItems.length, lastMoreItemData])
+  }, [isVertical, dynamicZonePaths.length, pinnedItems.length, unpinnedItems.length, lastMoreItemData])
 
   const renderNavButton = (item: { path: string; labelKey: string; icon: React.ComponentType<{ size?: number }>; badgeKey?: string }) => {
     const Icon = item.icon
@@ -387,7 +390,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
           )}
 
           {railExpanded
-            ? resolveNavItems(dynamicNavPaths).map(renderVerticalNavButton)
+            ? resolveNavItems(dynamicZonePaths).map(renderVerticalNavButton)
             : pinnedItems.map(renderVerticalNavButton)}
 
           {!railExpanded && lastMoreItemData && renderVerticalNavButton(lastMoreItemData)}

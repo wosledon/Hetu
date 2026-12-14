@@ -43,10 +43,19 @@ export const NAV_ITEMS: NavItem[] = [
 /** 固定区默认成员（改版前的硬编码集合） */
 export const DEFAULT_FIXED_NAV_ITEMS = ['/', '/notes', '/code', '/projects', '/kanban', '/wiki']
 
-/** 动态区默认成员：除固定区外的全部入口，顺序同 NAV_ITEMS */
+/** 移入设置页「功能管理」组的入口：不再参与主导航固定/动态区（画板除外） */
+export const SETTINGS_NAV_PATHS = NAV_ITEMS
+  .map((item) => item.path)
+  .filter((path) => !DEFAULT_FIXED_NAV_ITEMS.includes(path) && path !== '/whiteboard')
+
+export function isSettingsNavPath(path: string): boolean {
+  return SETTINGS_NAV_PATHS.includes(path)
+}
+
+/** 动态区默认成员：除固定区与设置页入口外的全部入口（仅画板） */
 export const DEFAULT_DYNAMIC_NAV_ITEMS = NAV_ITEMS
   .map((item) => item.path)
-  .filter((path) => !DEFAULT_FIXED_NAV_ITEMS.includes(path))
+  .filter((path) => !DEFAULT_FIXED_NAV_ITEMS.includes(path) && !isSettingsNavPath(path))
 
 const NAV_PATHS = new Set(NAV_ITEMS.map((item) => item.path))
 

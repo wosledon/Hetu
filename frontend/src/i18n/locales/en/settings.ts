@@ -7,6 +7,7 @@ export default {
     general: 'General',
     ai: 'Models & AI',
     data: 'Data & workspace',
+    pages: 'Management',
     about: 'About',
   },
   language: {
