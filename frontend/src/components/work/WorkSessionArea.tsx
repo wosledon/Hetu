@@ -1643,7 +1643,7 @@ export default function WorkSessionArea({
   }
 
   return (
-    <div ref={containerRef} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+    <div ref={containerRef} className="relative flex min-h-0 min-w-[320px] flex-1 flex-col">
       {/* 会话背景：空会话时展示河图字标水印，开始对话后淡出（与主对话一致） */}
       <div aria-hidden className={`pointer-events-none absolute inset-0 z-0 select-none overflow-hidden transition-opacity duration-500 ${emptyConversation ? 'opacity-100' : 'opacity-0'}`}>
         <div className="absolute left-1/2 top-[34%] h-[min(100vw,820px)] w-[min(100vw,820px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(99,102,241,0.1),rgba(34,211,238,0.045)_46%,transparent_72%)] dark:bg-[radial-gradient(circle,rgba(124,92,255,0.14),rgba(34,211,238,0.05)_46%,transparent_72%)]" />

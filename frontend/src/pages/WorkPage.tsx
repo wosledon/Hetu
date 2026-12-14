@@ -11,6 +11,7 @@ import { workProjectService, workSessionService } from '../services/workService'
 import { onUiAction } from '../services/signalrService'
 import type { IWorkProject, IWorkSession } from '../types/work'
 import { IconButton, PageContainer, WorkbenchColumn } from '../components/ui'
+import { readStoredWidth } from '../utils/columnWidth'
 import { useUIStore } from '../stores/uiStore'
 import { readLastSession, writeLastSession } from '../utils/workLastSession'
 
@@ -77,6 +78,8 @@ export default function WorkPage() {
   // 用户回到 /code 看到的是空页面（「会话就断了」）。URL 参数优先，其次 sessionStorage 里
   // 最近打开的会话（点导航栏「Code」进来是裸 /code，没有参数）。
   const navStyle = useUIStore((state) => state.navStyle)
+  const railWidth = useUIStore((state) => state.railWidth)
+  const navCollapsed = useUIStore((state) => state.navCollapsed)
   /** 垂直列表：项目树在导航导轨里，本页不再画项目栏，内容区直接展示对话 */
   const railProjects = navStyle === 'verticalList'
 
@@ -232,17 +235,19 @@ export default function WorkPage() {
 
   // 窗口过窄时：面板自动收起，宽度钳制在可用空间内，避免对话区被压没
   useEffect(() => {
-    const SIDEBAR_W = railProjects ? 0 : 256
     const CHAT_MIN_W = 320
     const clamp = () => {
-      const available = window.innerWidth - SIDEBAR_W - CHAT_MIN_W
+      // 导轨宽度可变（160-360/折叠 64），项目栏宽度可拖拽：都要从可用空间里扣掉，保证会话区不低于 320
+      const railW = navStyle === 'verticalList' ? (navCollapsed ? 64 : railWidth) : navStyle === 'vertical' ? 64 : 0
+      const sidebarW = railProjects ? 0 : readStoredWidth('work-projects', 256, 180, 480)
+      const available = window.innerWidth - railW - sidebarW - CHAT_MIN_W
       setRightWidth((w) => Math.max(MIN_RIGHT_WIDTH, Math.min(w, Math.max(MIN_RIGHT_WIDTH, available))))
-      if (window.innerWidth < SIDEBAR_W + CHAT_MIN_W + MIN_RIGHT_WIDTH) setRightCollapsed(true)
+      if (window.innerWidth < railW + sidebarW + CHAT_MIN_W + MIN_RIGHT_WIDTH) setRightCollapsed(true)
     }
     clamp()
     window.addEventListener('resize', clamp)
     return () => window.removeEventListener('resize', clamp)
-  }, [railProjects])
+  }, [railProjects, railWidth, navCollapsed, navStyle])
 
   return (
     <AppLayout

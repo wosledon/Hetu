@@ -2,23 +2,12 @@ import { useCallback, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../utils/cn'
 import ResizeHandle from './ResizeHandle'
+import { WIDTH_STORAGE_PREFIX, readStoredWidth } from '../../utils/columnWidth'
 
 /** 骨架列宽的唯一来源：次级栏 256px，列表列 320px（内容列 flex-1） */
 export const WORKBENCH_SECONDARY_WIDTH = 'w-64'
 export const WORKBENCH_LIST_WIDTH = 'w-80'
 
-/** 列宽持久化键前缀（localStorage） */
-const WIDTH_STORAGE_PREFIX = 'hetu-col-width:'
-
-function readStoredWidth(key: string | undefined, fallback: number, min: number, max: number): number {
-  if (!key) return fallback
-  try {
-    const saved = Number(localStorage.getItem(WIDTH_STORAGE_PREFIX + key))
-    return Number.isFinite(saved) && saved >= min && saved <= max ? saved : fallback
-  } catch {
-    return fallback
-  }
-}
 
 export interface WorkbenchColumnProps {
   /** secondary=导航树（w-64）/ list=条目列表（w-80） */
