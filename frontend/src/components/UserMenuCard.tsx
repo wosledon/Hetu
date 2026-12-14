@@ -22,7 +22,7 @@ function GithubMark({ size = 15 }: { size?: number }) {
 export type UserMenuCardVariant = 'top' | 'rail' | 'railList' | 'railIcon'
 
 const CARD_CLASS: Record<UserMenuCardVariant, string> = {
-  top: 'flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-gray-700 transition-all hover:bg-gray-100/60 dark:text-gray-200 dark:hover:bg-white/[0.06]',
+  top: 'flex w-56 items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-gray-700 transition-all hover:bg-gray-100/60 dark:text-gray-200 dark:hover:bg-white/[0.06]',
   rail: 'flex w-12 shrink-0 flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-medium text-gray-500 transition-all hover:bg-gray-100/80 dark:text-gray-400 dark:hover:bg-white/[0.06]',
   railList: 'flex w-full shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-gray-700 transition-all hover:bg-gray-100/80 dark:text-gray-200 dark:hover:bg-white/[0.06]',
   railIcon: 'flex h-10 w-12 shrink-0 items-center justify-center rounded-lg transition-all hover:bg-gray-100/80 dark:hover:bg-white/[0.06]',
@@ -83,9 +83,10 @@ export default function UserMenuCard({ variant }: { variant: UserMenuCardVariant
     if (open) { setOpen(false); return }
     const rect = wrapRef.current?.getBoundingClientRect()
     if (!rect) return
+    // 表面含 1px 边框：外扩 1px 让内腔与触发按钮盒子完全重合，展开时卡片行不跳
     setPos(variant === 'top'
-      ? { right: window.innerWidth - rect.right, top: rect.top, width: 224 }
-      : { left: rect.left, bottom: window.innerHeight - rect.bottom, width: variant === 'railList' ? rect.width : 192 })
+      ? { right: window.innerWidth - rect.right - 1, top: rect.top - 1, width: 226 }
+      : { left: rect.left - 1, bottom: window.innerHeight - rect.bottom - 1, width: (variant === 'railList' ? rect.width : 192) + 2 })
     setOpen(true)
   }
 
@@ -123,13 +124,13 @@ export default function UserMenuCard({ variant }: { variant: UserMenuCardVariant
     </span>
   )
 
-  // 抽屉底/顶部的卡片行：与菜单行同一块表面，点击收起
+  // 抽屉底/顶部的卡片行：与流内触发按钮同一套几何（完全重合），点击收起
   const drawerCard = (
     <SurfaceButton
       onClick={() => setOpen(false)}
-      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-white/[0.06]"
+      className={rowName ? `${CARD_CLASS[variant]} w-full` : 'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-white/[0.06]'}
     >
-      {avatar(18, 'h-7 w-7')}
+      {avatar(AVATAR_MARK_SIZE[variant], AVATAR_CLASS[variant])}
       <span className="min-w-0 flex-1 truncate text-left">{appName}</span>
       <Settings size={16} className="shrink-0 text-gray-400 dark:text-gray-500" />
     </SurfaceButton>
@@ -157,17 +158,21 @@ export default function UserMenuCard({ variant }: { variant: UserMenuCardVariant
         <div
           ref={drawerRef}
           style={{ position: 'fixed', left: pos.left, right: pos.right, top: pos.top, bottom: pos.bottom, width: pos.width }}
-          className="animate-popover z-[99999] overflow-hidden rounded-xl border border-gray-200/80 bg-white glass glass-float shadow-lg dark:border-white/[0.08] dark:bg-gray-800"
+          className="z-[99999] overflow-hidden rounded-xl border border-gray-200/80 bg-white glass glass-float shadow-lg dark:border-white/[0.08] dark:bg-gray-800"
         >
           {variant === 'top' ? (
             <>
-              <div className="border-b border-gray-100 px-1.5 pb-1.5 dark:border-white/[0.06]">{drawerCard}</div>
-              {rows}
+              <div className="border-b border-gray-100 dark:border-white/[0.06]">{drawerCard}</div>
+              <div className="animate-drawer-reveal grid">
+                <div className="min-h-0 overflow-hidden">{rows}</div>
+              </div>
             </>
           ) : (
             <>
-              {rows}
-              <div className="border-t border-gray-100 px-1.5 pt-1.5 dark:border-white/[0.06]">{drawerCard}</div>
+              <div className="animate-drawer-reveal grid">
+                <div className="min-h-0 overflow-hidden">{rows}</div>
+              </div>
+              <div className="border-t border-gray-100 dark:border-white/[0.06]">{drawerCard}</div>
             </>
           )}
         </div>,

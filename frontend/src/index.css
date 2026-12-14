@@ -104,6 +104,16 @@ body {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+/* 用户卡片抽屉：菜单区 0fr→1fr 展开，卡片行保持原位不跳 */
+@keyframes drawerReveal {
+  from { grid-template-rows: 0fr; }
+  to { grid-template-rows: 1fr; }
+}
+
+.animate-drawer-reveal {
+  animation: drawerReveal var(--motion-normal) var(--ease-enter);
+}
+
 .animate-drawer-up {
   animation: drawerUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
