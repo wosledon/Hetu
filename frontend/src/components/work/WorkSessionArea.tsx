@@ -1606,12 +1606,6 @@ export default function WorkSessionArea({
     setTimeout(() => setOpenFeedback(''), 2500)
   }
 
-  const startPrompts = [
-    t('session.startPrompts.explainProject'),
-    t('session.startPrompts.fixBuildError'),
-    t('session.startPrompts.searchLoginCode'),
-    t('session.startPrompts.summarizeReadme'),
-  ]
   const followUpPrompts = [
     t('session.followUps.continue'),
     t('session.followUps.addTests'),
@@ -1622,18 +1616,6 @@ export default function WorkSessionArea({
   const sessionStarted = messages.length > 0 || !!session.worktreePath || isStreaming
   // 空会话：起步引导与输入框一起居中展示
   const emptyConversation = !messagesLoading && messages.length === 0 && !isStreaming && !pendingUser && lastUserIndex < 0 && streamItems.length === 0
-  // 空会话：只保留起步示例，与输入框一起居中（图标/标题/描述不展示）
-  const emptyStart = (
-    <div className="mb-3 flex flex-wrap items-center justify-center gap-1.5">
-      {startPrompts.map((prompt) => (
-        <Button variant="secondary" pill className="rounded-full border border-gray-200 bg-white glass px-3 py-1.5 text-[12px] text-gray-600 transition-colors hover:border-blue-300 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-blue-600" key={prompt}
-          onClick={() => sendPreset(prompt)}>
-          {prompt}
-        </Button>
-      ))}
-    </div>
-  )
-
   const usageTotal: UsageView = liveUsage ?? {
     promptTokens: session.promptTokens ?? 0,
     completionTokens: session.completionTokens ?? 0,
@@ -1881,14 +1863,12 @@ export default function WorkSessionArea({
       {/* 输入区与正文同宽；空会话时起步引导作为首屏主视觉 */}
       <div className={emptyConversation ? 'flex min-h-0 w-full flex-1 flex-col justify-center px-4 pb-24 pt-6 sm:px-6' : 'shrink-0 px-4 pb-5 pt-2 sm:px-6'}>
         {emptyConversation && (
-          <div className="mx-auto mb-8 w-full max-w-4xl text-center select-none">
-            <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50">{t('session.emptyConversationTitle')}</h1>
-            <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{project?.name ? t('session.emptyConversationSubtitleInProject', { name: project.name }) : t('session.emptyConversationSubtitle')}</p>
-            {/* 起步引导里直接选工作区/分支：草稿首屏即可配置，不用去输入框下方找 */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-1">
-              {!sessionStarted && <WorkSessionWorkspacePicker session={session} onChanged={onSessionUpdated} />}
-              <WorkGitSyncControl session={session} />
-            </div>
+          /* 首屏一行词：工作区/分支以下划线文字嵌入句中，点击下拉切换；同步状态缀在句尾 */
+          <div className="mx-auto mb-6 flex w-full max-w-4xl flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[13px] text-gray-500 dark:text-gray-400">
+            <span>{t('session.emptyLineBefore', { project: project?.name ?? '' })}</span>
+            {!sessionStarted && <WorkSessionWorkspacePicker session={session} onChanged={onSessionUpdated} variant="inline" />}
+            <span>{t('session.emptyLineAfter')}</span>
+            <WorkGitSyncControl session={session} />
           </div>
         )}
 
@@ -1969,8 +1949,6 @@ export default function WorkSessionArea({
                 onSteer={(item) => void steerQueued(item)}
                 onRemove={(item) => updateQueue((prev) => prev.filter((x) => x.id !== item.id))}
               />
-              {/* 空会话：起步引导与输入框一起居中 */}
-              {emptyConversation && emptyStart}
               {/* 上下文提示：自动压缩 / /compress 结果 */}
               {contextNotice && (
                 <div className="mb-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">

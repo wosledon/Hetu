@@ -310,6 +310,8 @@ export default {
     closeNotice: 'Dismiss the notice',
     inputPlaceholder: 'Describe the dev task; use / for templates or skills, @ to reference notes, files or agents (↑ for input history)',
     emptyConversationTitle: 'Ready to build',
+    emptyLineBefore: 'Describe a task in the',
+    emptyLineAfter: 'workspace of {{project}}; the agent completes it with context',
     emptyConversationSubtitle: 'Describe a development task and the agent will use your project context to complete it.',
     emptyConversationSubtitleInProject: 'Describe a development task in {{name}} and the agent will use the project context to complete it.',
     localBadge: 'Local',

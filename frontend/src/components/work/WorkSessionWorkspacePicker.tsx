@@ -13,7 +13,8 @@ import { POPOVER_EMPTY_CLASS, POPOVER_PANEL_CLASS, POPOVER_SECTION_TITLE_CLASS, 
  * 放在输入框右下角、上下文占用左边。
  * 草稿会话（id 为空）还没落库：改动只存本地，随第一条消息一起创建。
  */
-export default function WorkSessionWorkspacePicker({ session, onChanged }: { session: IWorkSession; onChanged?: (session: IWorkSession) => void }) {
+export default function WorkSessionWorkspacePicker({ session, onChanged, variant = 'chip' }: { session: IWorkSession; onChanged?: (session: IWorkSession) => void; variant?: 'chip' | 'inline' }) {
+  const inline = variant === 'inline'
   const { t } = useTranslation('work')
   const queryClient = useQueryClient()
   const [menu, setMenu] = useState<'mode' | 'branch' | null>(null)
@@ -82,13 +83,21 @@ export default function WorkSessionWorkspacePicker({ session, onChanged }: { ses
   const busy = apply.isPending
 
   const triggerClass = (active: boolean, worktree = false) =>
-    `inline-flex max-w-[11rem] items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-60 ${
-      active
-        ? worktree
-          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-          : 'bg-white text-gray-700 shadow-sm dark:bg-white/10 dark:text-gray-100'
-        : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
-    }`
+    inline
+      ? `inline-flex max-w-[11rem] items-center gap-0.5 underline decoration-gray-300 underline-offset-[3px] transition-colors hover:decoration-blue-400 disabled:opacity-60 text-[13px] font-medium ${
+        active
+          ? worktree
+            ? 'text-emerald-600 dark:text-emerald-300'
+            : 'text-gray-700 dark:text-gray-100'
+          : 'text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-300'
+      }`
+      : `inline-flex max-w-[11rem] items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-60 ${
+        active
+          ? worktree
+            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+            : 'bg-white text-gray-700 shadow-sm dark:bg-white/10 dark:text-gray-100'
+          : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+      }`
 
   const itemClass = (active: boolean) => `${popoverItemClass(active)} text-[12px]`
   const normalizedBranchQuery = branchQuery.trim().toLowerCase()
@@ -99,7 +108,7 @@ export default function WorkSessionWorkspacePicker({ session, onChanged }: { ses
     <div className="relative z-50 flex items-center gap-1">
       {menu && <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />}
 
-      <div className="inline-flex items-center gap-0.5 rounded-lg bg-gray-100/80 p-0.5 dark:bg-white/[0.06]" title={t('workspace.title')}>
+      <div className={inline ? 'inline-flex items-center gap-1.5' : 'inline-flex items-center gap-0.5 rounded-lg bg-gray-100/80 p-0.5 dark:bg-white/[0.06]'} title={t('workspace.title')}>
         {/* 前：当前分支 / 新工作树 */}
         <div className="relative z-50">
           <SurfaceButton
