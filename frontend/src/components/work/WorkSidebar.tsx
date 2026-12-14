@@ -641,9 +641,7 @@ function ProjectNode({
         expanded={expanded}
         onToggle={onToggle}
         selected={projectSelected}
-        className={running
-          ? 'bg-emerald-50/80 shadow-[inset_2px_0_0_#10b981] dark:bg-emerald-500/10'
-          : projectSelected ? 'bg-blue-100/70 shadow-[inset_2px_0_0_#3b82f6] dark:bg-blue-500/15' : ''}
+        tone={running ? 'emerald' : 'blue'}
         icon={(
           <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-white ${COLOR_CLASSES[color]}`}>
             {/* 项目下有会话在跑：彩色方块里的文件夹换成旋转标识（保留项目配色） */}

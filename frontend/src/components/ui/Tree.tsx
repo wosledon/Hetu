@@ -7,13 +7,18 @@ export const TREE_INDENT_PX = 14
 
 type TreeTone = 'blue' | 'emerald'
 
+/** 选中态用低饱和色晕（不用实色块），彩色导航底上也不突兀 */
 const SELECTED_BG: Record<TreeTone, string> = {
-  blue: 'bg-blue-50 dark:bg-blue-950/40',
-  emerald: 'bg-emerald-50 dark:bg-emerald-950/20',
+  blue: 'bg-blue-500/10 dark:bg-blue-500/15',
+  emerald: 'bg-emerald-500/10 dark:bg-emerald-500/15',
 }
 const SELECTED_TEXT: Record<TreeTone, string> = {
   blue: 'font-medium text-blue-700 dark:text-blue-200',
   emerald: 'font-medium text-emerald-700 dark:text-emerald-200',
+}
+const SELECTED_SUBTITLE: Record<TreeTone, string> = {
+  blue: 'text-blue-600/60 dark:text-blue-300/60',
+  emerald: 'text-emerald-600/60 dark:text-emerald-300/60',
 }
 
 export interface TreeRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick'> {
@@ -73,7 +78,7 @@ export default function TreeRow({
         'group flex items-center gap-1.5 transition-colors',
         size === 'sm' ? 'rounded px-1.5 py-[3px]' : 'rounded-lg px-2 py-1.5',
         interactive && 'cursor-pointer',
-        selected ? SELECTED_BG[tone] : interactive && 'hover:bg-gray-50 dark:hover:bg-white/[0.04]',
+        selected ? SELECTED_BG[tone] : interactive && 'hover:bg-gray-900/[0.04] dark:hover:bg-white/[0.06]',
         className,
       )}
       style={{ paddingLeft: 8 + depth * TREE_INDENT_PX + (indentExtra ? TREE_INDENT_PX : 0) }}
@@ -101,7 +106,7 @@ export default function TreeRow({
         >
           {label}
         </span>
-        {subtitle ? <span className="truncate text-[11px] leading-tight text-gray-400 dark:text-gray-500">{subtitle}</span> : null}
+        {subtitle ? <span className={cn('truncate text-[11px] leading-tight', selected ? SELECTED_SUBTITLE[tone] : 'text-gray-400 dark:text-gray-500')}>{subtitle}</span> : null}
       </span>
       {badge}
       {actions && (
