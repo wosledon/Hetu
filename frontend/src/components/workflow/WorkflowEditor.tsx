@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import {
-  ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, useNodesState, useEdgesState, addEdge, type Node, type Edge, type Connection, type NodeChange, type EdgeChange, MarkerType, } from '@xyflow/react'
+  ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, useNodesState, useEdgesState, addEdge, type Node, type Edge, type Connection, MarkerType, } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import dagre from 'dagre'
 import { useTranslation } from 'react-i18next'
@@ -254,8 +254,8 @@ function LayoutedEditor({ workflow, agents, workflows, availableTools, onBack, o
           <ReactFlow
             nodes={nodes}
             edges={edges}
-            onNodesChange={(changes: NodeChange[]) => { onNodesChange(changes); setSaved(false) }}
-            onEdgesChange={(changes: EdgeChange[]) => { onEdgesChange(changes); setSaved(false) }}
+            onNodesChange={(changes) => { onNodesChange(changes); setSaved(false) }}
+            onEdgesChange={(changes) => { onEdgesChange(changes); setSaved(false) }}
             onConnect={onConnect}
             onNodeClick={onNodeClick}
             onPaneClick={onPaneClick}

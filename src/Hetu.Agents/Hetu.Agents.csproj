@@ -1,7 +1,7 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
     </PropertyGroup>
@@ -11,11 +11,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.Agents.AI" Version="1.28.0" />
-        <PackageReference Include="Microsoft.Agents.AI.Anthropic" Version="1.28.0" />
-        <PackageReference Include="Microsoft.Agents.AI.OpenAI" Version="1.28.0" />
-        <PackageReference Include="Microsoft.Extensions.AI" Version="10.11.0" />
-        <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
+        <PackageReference Include="Microsoft.Agents.AI" Version="1.29.0" />
+        <PackageReference Include="Microsoft.Agents.AI.Anthropic" Version="1.29.0" />
+        <PackageReference Include="Microsoft.Agents.AI.OpenAI" Version="1.29.0" />
+        <PackageReference Include="Microsoft.Extensions.AI" Version="11.1.0" />
+        <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
     </ItemGroup>
 
     <ItemGroup>

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/wosledon/Hetu/releases/latest"><img src="https://img.shields.io/github/v/release/wosledon/Hetu?sort=semver&label=release" alt="Latest release"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0 license"></a>
-  <img src="https://img.shields.io/badge/.NET-10-512bd4" alt=".NET 10">
+  <img src="https://img.shields.io/badge/.NET-11-512bd4" alt=".NET 11">
   <img src="https://img.shields.io/badge/React-19-61dafb" alt="React 19">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-4a5568" alt="Windows and Linux">
 </p>
@@ -43,8 +43,8 @@ Download from [GitHub Releases](https://github.com/wosledon/Hetu/releases/latest
 
 | Channel | Windows | Linux | Requires |
 | --- | --- | --- | --- |
-| `fat` | `Hetu_x.y.z_x64-setup.exe` / `Hetu_x.y.z_x64_en-US.msi` | `Hetu_x.y.z_amd64.AppImage` / `.deb` | Nothing extra — bundles the .NET 10 runtime |
-| `slim` | `Hetu.Slim._x.y.z_x64-setup.exe` / `Hetu.Slim._x.y.z_x64_en-US.msi` | `Hetu.Slim._x.y.z_amd64.AppImage` / `.deb` | .NET 10 runtime installed on the system |
+| `fat` | `Hetu_x.y.z_x64-setup.exe` / `Hetu_x.y.z_x64_en-US.msi` | `Hetu_x.y.z_amd64.AppImage` / `.deb` | Nothing extra — bundles the .NET 11 runtime |
+| `slim` | `Hetu.Slim._x.y.z_x64-setup.exe` / `Hetu.Slim._x.y.z_x64_en-US.msi` | `Hetu.Slim._x.y.z_amd64.AppImage` / `.deb` | .NET 11 runtime installed on the system |
 
 The channels update independently. Closing the window keeps Hetu in the tray with the backend and background jobs running; use **Quit Hetu** in the tray menu to exit.
 
@@ -130,7 +130,7 @@ pwsh ./scripts/start.ps1     # Windows
 flowchart LR
   Shell["Tauri 2 shell"] --> UI["React 19 UI"]
   Browser["Browser (dev)"] --> UI
-  UI <-->|"REST + SSE"| API["ASP.NET Core 10 API"]
+  UI <-->|"REST + SSE"| API["ASP.NET Core 11 API"]
   API --> Services["Hetu.Core services<br/>agent loop · retrieval · graph · Wiki · memory"]
   Services --> Repos["EF Core repositories"]
   Repos --> DB[("SQLite + sqlite-vec<br/>PostgreSQL + pgvector")]
@@ -141,7 +141,7 @@ flowchart LR
 
 | Layer | Stack |
 | --- | --- |
-| Backend | ASP.NET Core 10 · EF Core 10 · Serilog · Scalar (OpenAPI) |
+| Backend | ASP.NET Core 11 · EF Core 11 · Serilog · Scalar (OpenAPI) |
 | Storage | SQLite + `sqlite-vec` (default) · PostgreSQL 16+ + `pgvector` |
 | Frontend | React 19 · TypeScript 6 · Vite 8 · Tailwind CSS 4 · react-router 7 |
 | State | Zustand (client) · TanStack Query (server) |

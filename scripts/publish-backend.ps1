@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   - Mode = SelfContained  → 单文件、自带 .NET 运行时（fat 渠道，默认）
-  - Mode = FrameworkDependent → 瘦版，需用户安装 .NET 10 Runtime（slim 渠道）
+  - Mode = FrameworkDependent → 瘦版，需用户安装 .NET 11 Runtime（slim 渠道）
 
   产物会按 Tauri sidecar 命名约定输出到 shell/hetu-desktop/src-tauri/binaries/，
   例如 Windows x64：Hetu.Api-x86_64-pc-windows-msvc.exe。
@@ -59,7 +59,7 @@ Write-Host "[publish-backend] Output: $publishDir"
 
 # slim（FrameworkDependent）也单文件打包：把所有托管 dll 打进 exe，
 # apphost 才能独立运行（否则同目录缺 Hetu.Api.dll 会启动失败）。
-# self-contained=false 仍表示不含 .NET 运行时，需用户安装 .NET 10 Runtime。
+# self-contained=false 仍表示不含 .NET 运行时，需用户安装 .NET 11 Runtime。
 $publishArgs = @(
     'publish', $apiProj,
     '-c', 'Release',

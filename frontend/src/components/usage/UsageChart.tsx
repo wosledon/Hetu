@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import ReactEChartsCore from 'echarts-for-react/esm/core'
+import ReactEChartsCore from 'echarts-for-react/lib/core'
 import echarts from '../../utils/echarts'
 
 type ChartOption = ComponentProps<typeof ReactEChartsCore>['option']

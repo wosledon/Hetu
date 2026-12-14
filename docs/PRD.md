@@ -7,7 +7,7 @@
 | 产品名称 | Hetu                                                                   |
 | 产品定位 | AI 增强的个人知识管理工具（本地优先）                                  |
 | 目标版本 | v1.0 MVP                                                               |
-| 技术栈   | ASP.NET Core 10 + SQLite（默认）/ PostgreSQL（可选）+ React + TS + LLM |
+| 技术栈   | ASP.NET Core 11 + SQLite（默认）/ PostgreSQL（可选）+ React + TS + LLM |
 | 文档状态 | 初稿                                                                   |
 
 ---
@@ -129,7 +129,7 @@ Hetu 是一款面向个人的 AI 增强知识管理工具，以 **笔记** 与 *
 #### 3.8.3 LLM 运行时设计
 
 ```
-Hetu.Agents (Microsoft Agent Framework 1.28)
+Hetu.Agents (Microsoft Agent Framework 1.29)
 ├── HetuAgentRunner
 │   ├── 业务事件转发 / 历史提供者 / 续跑 / 上下文闸门
 │   └── FunctionInvokingChatClient 负责工具循环
@@ -526,7 +526,7 @@ Skill 是预定义的可复用能力模块，封装了特定的 AI 工作流。�
 | 层级           | 技术栈                  | 说明                                            |
 | -------------- | ----------------------- | ----------------------------------------------- |
 | **前端展示层** | React + TypeScript      | 前端 SPA，Vite 构建，React Query 管理服务端状态 |
-| **API 网关层** | ASP.NET Core 10 Web API | Controller-based API，Entity Framework Core     |
+| **API 网关层** | ASP.NET Core 11 Web API | Controller-based API，Entity Framework Core     |
 | **AI 服务层**  | 自研统一抽象层          | 支持 OpenAI 协议 / Anthropic 协议，可配置切换   |
 | **数据存储层** | PostgreSQL 15+          | 主数据存储 + pgvector 向量扩展                  |
 | **外部服务**   | OpenAI / Anthropic API  | 外部 LLM 和 Embedding 服务                      |
@@ -537,7 +537,7 @@ Skill 是预定义的可复用能力模块，封装了特定的 AI 工作流。�
 
 | 层级           | 技术                        | 说明                                          |
 | -------------- | --------------------------- | --------------------------------------------- |
-| Web 框架       | ASP.NET Core 10             | Controller-based API（不使用 Minimal API）    |
+| Web 框架       | ASP.NET Core 11             | Controller-based API（不使用 Minimal API）    |
 | ORM            | Entity Framework Core 10    | Code First 迁移                               |
 | 向量扩展       | Pgvector (EFCore 插件)      | 支持 Embedding 向量存储与相似度检索           |
 | 鉴权           | ASP.NET Core Identity + JWT | 用户管理与 Token 鉴权                         |
@@ -767,7 +767,7 @@ Skill 是预定义的可复用能力模块，封装了特定的 AI 工作流。�
 
 #### 11.2 参考资源
 
-- [ASP.NET Core 10 官方文档](https://learn.microsoft.com/aspnet/core/)
+- [ASP.NET Core 11 官方文档](https://learn.microsoft.com/aspnet/core/)
 - [Entity Framework Core 文档](https://learn.microsoft.com/ef/core/)
 - [React 官方文档](https://react.dev/)
 - [SQLite 文档](https://www.sqlite.org/docs.html)

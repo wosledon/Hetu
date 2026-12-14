@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/wosledon/Hetu/releases/latest"><img src="https://img.shields.io/github/v/release/wosledon/Hetu?sort=semver&label=release" alt="最新版本"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0 许可证"></a>
-  <img src="https://img.shields.io/badge/.NET-10-512bd4" alt=".NET 10">
+  <img src="https://img.shields.io/badge/.NET-11-512bd4" alt=".NET 11">
   <img src="https://img.shields.io/badge/React-19-61dafb" alt="React 19">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-4a5568" alt="Windows 与 Linux">
 </p>
@@ -43,8 +43,8 @@ Hetu（河图）是一个带本地后端的桌面应用：写 Markdown 笔记，
 
 | 渠道 | Windows | Linux | 依赖 |
 | --- | --- | --- | --- |
-| `fat` | `Hetu_x.y.z_x64-setup.exe` / `Hetu_x.y.z_x64_en-US.msi` | `Hetu_x.y.z_amd64.AppImage` / `.deb` | 无需额外安装，自带 .NET 10 运行时 |
-| `slim` | `Hetu.Slim._x.y.z_x64-setup.exe` / `Hetu.Slim._x.y.z_x64_en-US.msi` | `Hetu.Slim._x.y.z_amd64.AppImage` / `.deb` | 系统需已安装 .NET 10 运行时 |
+| `fat` | `Hetu_x.y.z_x64-setup.exe` / `Hetu_x.y.z_x64_en-US.msi` | `Hetu_x.y.z_amd64.AppImage` / `.deb` | 无需额外安装，自带 .NET 11 运行时 |
+| `slim` | `Hetu.Slim._x.y.z_x64-setup.exe` / `Hetu.Slim._x.y.z_x64_en-US.msi` | `Hetu.Slim._x.y.z_amd64.AppImage` / `.deb` | 系统需已安装 .NET 11 运行时 |
 
 两个渠道独立更新，互不覆盖。关闭主窗口后 Hetu 会留在托盘，后端与后台任务继续运行；要真正退出请用托盘菜单里的 **退出 Hetu**。
 
@@ -130,7 +130,7 @@ pwsh ./scripts/start.ps1     # Windows
 flowchart LR
   Shell["Tauri 2 外壳"] --> UI["React 19 前端"]
   Browser["浏览器（开发）"] --> UI
-  UI <-->|"REST + SSE"| API["ASP.NET Core 10 API"]
+  UI <-->|"REST + SSE"| API["ASP.NET Core 11 API"]
   API --> Services["Hetu.Core 服务<br/>Agent 循环 · 检索 · 图谱 · Wiki · 记忆"]
   Services --> Repos["EF Core 仓储"]
   Repos --> DB[("SQLite + sqlite-vec<br/>PostgreSQL + pgvector")]
@@ -141,7 +141,7 @@ flowchart LR
 
 | 层 | 技术 |
 | --- | --- |
-| 后端 | ASP.NET Core 10 · EF Core 10 · Serilog · Scalar（OpenAPI） |
+| 后端 | ASP.NET Core 11 · EF Core 11 · Serilog · Scalar（OpenAPI） |
 | 存储 | SQLite + `sqlite-vec`（默认）· PostgreSQL 16+ + `pgvector` |
 | 前端 | React 19 · TypeScript 6 · Vite 8 · Tailwind CSS 4 · react-router 7 |
 | 状态 | Zustand（客户端）· TanStack Query（服务端） |

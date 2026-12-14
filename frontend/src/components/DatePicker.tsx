@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button, IconButton, SurfaceButton } from './ui'
 
@@ -30,7 +31,7 @@ const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 
 /** 日期展示：同年省略年份，跨年补全年份 */
-function formatDay(date: Date, today: Date, t: (k: string, o?: Record<string, unknown>) => string): string {
+function formatDay(date: Date, today: Date, t: TFunction): string {
   const base = t('ui:datePicker.dayMonth', { month: date.getMonth() + 1, day: date.getDate() })
   return date.getFullYear() === today.getFullYear() ? base : t('ui:datePicker.yearDayMonth', { year: date.getFullYear(), base })
 }

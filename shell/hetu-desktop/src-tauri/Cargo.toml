@@ -29,7 +29,6 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "proce
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 portpicker = "0.1"
 anyhow = "1"
-thiserror = "1"
 log = "0.4"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

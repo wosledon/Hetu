@@ -11,7 +11,7 @@ Hetu（河图）是**本地优先**的 AI 知识与 Agent 工作台，由两个�
 - **底座**：知识库（分块 + 向量）、知识图谱、Wiki 生成、记忆与 Dream、任务看板 / 工作流 / 后台任务、
   智能体 / 技能 / 工具 / MCP、模型与供应商 / 代理 / 用量统计。
 - **桌面**：`shell/hetu-desktop`（Tauri 2）拉起后端 sidecar，提供托盘、自动更新与安装包。
-- **Agent 运行时**：`src/Hetu.Agents`（Microsoft Agent Framework 1.28 + 官方 OpenAI/Anthropic Provider）。
+- **Agent 运行时**：`src/Hetu.Agents`（Microsoft Agent Framework 1.29 + 官方 OpenAI/Anthropic Provider）。
 
 无账号、无云依赖；所有数据与模型调用都在本机（SQLite + `sqlite-vec`，可切 PostgreSQL + `pgvector`）。
 
@@ -19,7 +19,7 @@ Hetu（河图）是**本地优先**的 AI 知识与 Agent 工作台，由两个�
 
 | 层            | 技术                                                                                       |
 | ------------- | ------------------------------------------------------------------------------------------ |
-| 后端          | ASP.NET Core 10（`net10.0`）· EF Core 10 · Serilog · Scalar（`/scalar/v1`）                |
+| 后端          | ASP.NET Core 11（`net11.0`）· EF Core 11 · Serilog · Scalar（`/scalar/v1`）                |
 | 存储          | SQLite（默认，`sqlite-vec` 扩展）/ PostgreSQL 16+（`pgvector`）                            |
 | 前端          | React 19 · TypeScript 6（strict）· Vite 8 · Tailwind CSS 4 · react-router 7                |
 | 状态          | Zustand（客户端）+ TanStack Query v5（服务端）                                             |
@@ -246,7 +246,7 @@ EF Core 的 SQLite provider **不支持在 SQL 中排序或聚合 `DateTimeOffse
 - `tauri.conf.json` 挂 `bundle.windows.nsis.installerHooks: "nsis-hooks.nsh"`：安装/升级前先
   `taskkill /F /IM Hetu.Api.exe /T`（否则残留后端的孤儿进程会锁住 `sqlite-vec\vec0.dll`，安装报
   “Error opening file for writing” —— 已发生过一次）。
-- 双渠道：`tauri.fat.conf.json`（`Hetu`，自带运行时）/ `tauri.slim.conf.json`（`Hetu (Slim)`，需系统 .NET 10）。
+- 双渠道：`tauri.fat.conf.json`（`Hetu`，自带运行时）/ `tauri.slim.conf.json`（`Hetu (Slim)`，需系统 .NET 11）。
 - 更新清单由 `shell/hetu-desktop/scripts/make-latest-json.mjs` 生成：fat → `latest*.json`，slim → `latest-slim*.json`
   （各含 3 个镜像变体）。**URL 必须用 GitHub 清洗后的资产名**（非法字符段替换为单个点，例如
   `Hetu (Slim)_0.3.2_x64-setup.exe` → `Hetu.Slim._0.3.2_x64-setup.exe`）；任一渠道清单生成失败脚本会 `exit 1`，

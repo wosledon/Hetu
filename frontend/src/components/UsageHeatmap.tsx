@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import ReactEChartsCore from 'echarts-for-react/esm/core'
+import ReactEChartsCore from 'echarts-for-react/lib/core'
 import echarts from '../utils/echarts'
 import { useIsDark } from '../hooks/useIsDark'
 import type { IUsageDayStat, IUsageHourStat } from '../services/usageService'
