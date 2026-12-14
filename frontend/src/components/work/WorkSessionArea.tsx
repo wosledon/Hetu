@@ -1658,7 +1658,7 @@ export default function WorkSessionArea({
           {!session.useWorktree && !session.worktreePath && <WorkGitSyncControl session={session} />}
           <AgentUsageBadge
             usage={usageTotal}
-            className="hidden bg-gray-100 dark:bg-gray-800 sm:inline-flex"
+            className="hidden sm:inline-flex"
           />
           {project && (
             <div className="flex items-center gap-0.5">

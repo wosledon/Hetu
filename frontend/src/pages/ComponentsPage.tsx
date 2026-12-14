@@ -1046,6 +1046,10 @@ export default function ComponentsPage() {
                   <Badge tone="red" size="md" dot>{t('components:status.failed')}</Badge>
                   <Badge tone="gray" size="md" dot>{t('components:status.idle')}</Badge>
                 </SpecRow>
+                <SpecRow label={t('components:status.usageBadge')}>
+                  <AgentUsageBadge usage={DEMO_USAGE} />
+                  <AgentUsageBadge usage={DEMO_USAGE} compact />
+                </SpecRow>
                 <SpecRow label={t('components:status.tags')}>
                   {TAG_DEMO_COLORS.map((color) => {
                     const palette = TAG_COLOR_HEX[color]

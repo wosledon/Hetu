@@ -135,6 +135,7 @@ export default {
   status: {
     desc: '徽标、状态点、快捷键与加载 / 空态。',
     badges: '徽标',
+    usageBadge: '用量徽标',
     running: '运行中',
     waiting: '等待审批',
     failed: '失败',
