@@ -492,7 +492,8 @@ function SessionList({
     })
   }
 
-  const pad = indent ? { paddingLeft: `${8 + 14}px` } : undefined
+  // 会话行与项目行图标列对齐（不再额外缩进一层），层级靠展开关系与更小字号表达
+  const pad = indent ? { paddingLeft: `${8 + 14 + 6}px` } : undefined
   const menuSession = sessions.find((item) => item.id === menu?.sessionId)
 
   return (
@@ -507,7 +508,7 @@ function SessionList({
         return (
           <TreeRow
             key={session.id}
-            depth={indent ? 1 : 0}
+            depth={0}
             selected={active}
             onClick={() => { onSelectProject(project); onSelectSession(session) }}
             icon={(activeIcon) => (
@@ -576,7 +577,7 @@ function SessionList({
       {/* 无会话时不再画居中大空态：与有会话时同款的一行「新会话」入口，树里保持紧凑 */}
       {!runningOnly && (sessions.length > 0 || !sessionQuery) && (
         <TreeRow
-          depth={indent ? 1 : 0}
+          depth={0}
           icon={<Plus size={12} className="shrink-0" />}
           label={t('sidebar.newSession')}
           labelClassName="text-gray-400 hover:text-blue-500 dark:text-gray-500 dark:hover:text-blue-400"
@@ -706,7 +707,7 @@ function ProjectNode({
       {setting && <WorkProjectSettings project={project} onClose={() => setSetting(false)} />}
 
       {renaming && (
-        <div className="flex items-center gap-1 px-2 py-1" style={{ paddingLeft: `${8 + 14 + 14}px` }}>
+        <div className="flex items-center gap-1 px-2 py-1" style={{ paddingLeft: `${8 + 14 + 6}px` }}>
           <Input
             autoFocus
             value={name}
