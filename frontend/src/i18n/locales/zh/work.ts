@@ -311,7 +311,7 @@ export default {
     inputPlaceholder: '描述你要完成的开发任务，/ 用模板或技能，@ 引用笔记、文件或智能体（↑ 回溯历史输入）',
     emptyConversationTitle: '准备开始构建',
     emptyLineBefore: '在 {{project}} 的',
-    emptyLines: '工作区，只管动嘴，智能体动手并替你脱发\n工作区，上香许愿，智能体用代码显灵且 bug 算添头\n工作区，许个愿，智能体把愿望当需求，灵不灵看上下文\n工作区，描述梦境，智能体连夜施工而你负责验收梦\n工作区，种下一个念头，智能体耕耘上下文直到它落地结果',
+    emptyLines: '工作区，只管动嘴，智能体动手并替你脱发\n工作区，上香许愿，智能体用代码显灵且 bug 算添头\n工作区，智能体把愿望当需求，灵不灵看上下文\n工作区，智能体连夜施工而你负责验收梦\n工作区，种下一个念头，智能体耕耘上下文直到它落地结果',
     emptyConversationSubtitle: '描述一个开发任务，智能体会结合项目上下文完成它。',
     emptyConversationSubtitleInProject: '在 {{name}} 中描述一个开发任务，智能体会结合项目上下文完成它。',
     localBadge: '本地',
