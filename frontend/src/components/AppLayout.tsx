@@ -340,7 +340,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
       </SlidingPill>
     )
 
-  /** 分组符：浅色发丝直线（轨内容宽 100%）。呼吸统一 4px：py-4 提供内边距，负 margin 抵消所在容器 gap
+  /** 分组符：居中短发丝线（两端渐隐）。呼吸统一 4px：py-4 提供内边距，负 margin 抵消所在容器 gap
       （列表轨 gap2 / 图标轨 gap4 / 外层轨 gap6），避免两处线一处贴边一处留白 */
   const railSeparatorInnerClass = `${isListIconOnly ? 'my-[-4px]' : 'my-[-2px]'} flex shrink-0 items-center justify-center py-[4px]`
   const railSeparatorOuterClass = 'my-[-6px] flex shrink-0 items-center justify-center py-[4px]'
@@ -423,7 +423,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
         <>
           {railFixedItems.map(renderVerticalNavButton)}
 
-          {/* 固定/动态分组：整行宽发丝直线；动态区空时不画 */}
+          {/* 固定/动态分组：居中短发丝线（两端渐隐）；动态区空时不画 */}
           {hasDynamicRail && (
             <>
               <div className={railSeparatorInnerClass}><RailSeparator /></div>

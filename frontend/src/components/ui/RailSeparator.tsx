@@ -1,16 +1,13 @@
 /**
- * 导轨分组符：一条浅色发丝直线，长度取轨内容宽 100%（随轨宽缩放）。
- * SVG + crispEdges 把描边吸附到像素网格，避免分数坐标下两条线粗细/浓度不一致。
+ * 导轨分组符：居中的短发丝线（内容宽 60%），两端渐隐。
+ * 整行宽直线在亚克力面上像两道硬切口；缩短 + 渐隐去掉生硬端点，
+ * 只保留轻轻的分组呼吸感。高度恒为 1px，外层留白节奏不变。
  */
 export default function RailSeparator({ className = '' }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 100 1"
-      preserveAspectRatio="none"
+    <span
       aria-hidden
-      className={`h-px w-full shrink-0 text-gray-200 dark:text-white/15 ${className}`}
-    >
-      <path d="M0 0.5 H100" stroke="currentColor" strokeWidth="1" shapeRendering="crispEdges" />
-    </svg>
+      className={`block h-px w-3/5 shrink-0 bg-gradient-to-r from-transparent via-gray-200 to-transparent dark:via-white/15 ${className}`}
+    />
   )
 }
