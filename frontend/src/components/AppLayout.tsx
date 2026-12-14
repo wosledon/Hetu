@@ -152,6 +152,8 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
     () => dynamicItems.filter((item) => !(railFlat ? flatVisibleSet : compactVisibleSet).has(item.path)),
     [dynamicItems, railFlat, flatVisibleSet, compactVisibleSet],
   )
+  /** 动态区是否有可见内容：空时不画固定/动态分隔线，避免与项目节分隔线叠成两条 */
+  const hasDynamicRail = railFlat ? flatVisibleItems.length > 0 : (compactVisibleItems.length > 0 || moreItems.length > 0)
 
   // 设了显示上限时可见槽位固定为上限个：不再额外补「最近从更多打开」的胶囊，避免超出上限
   const lastMoreItemData = useMemo(
@@ -382,10 +384,8 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
         <>
           {railFixedItems.map(renderVerticalNavButton)}
 
-          {/* 与水平导航一致：固定项与动态项合轨，中间一条分隔线 */}
-          {(railExpanded || compactVisibleItems.length > 0 || lastMoreItemData || moreItems.length > 0) && (
-            <div className={railDividerClass} />
-          )}
+          {/* 与水平导航一致：固定项与动态项合轨，中间一条分隔线（动态区空时不画） */}
+          {hasDynamicRail && <div className={railDividerClass} />}
 
           {railExpanded
             ? flatVisibleItems.map(renderVerticalNavButton)
@@ -416,7 +416,12 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
         </>
       ))}
 
-      {isListExpanded ? <RailProjects /> : <div className="flex-1" data-rail-spacer="" />}
+      {isListExpanded ? (
+        <>
+          <div className={railDividerClass} />
+          <RailProjects />
+        </>
+      ) : <div className="flex-1" data-rail-spacer="" />}
 
       <UserMenuCard variant={isListExpanded ? 'railList' : isListIconOnly ? 'railIcon' : 'rail'} />
       </div>
