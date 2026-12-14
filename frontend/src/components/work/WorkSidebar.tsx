@@ -1005,7 +1005,9 @@ const WorkSidebar = forwardRef<WorkSidebarHandle, WorkSidebarProps>(function Wor
       <div className="flex min-h-0 w-full flex-1 flex-col">
         {createDialog}
         {runningFilter}
-        <div className="flex-1 overflow-y-auto p-2">{projectList}</div>
+        {/* 横向留白由外层提供（导轨 px-2 / WorkbenchColumn body p-2），这里不再叠一层，
+            树行悬停块与导航项同宽，项目节才跟菜单对齐 */}
+        <div className="flex-1 overflow-y-auto py-2">{projectList}</div>
       </div>
     )
   }

@@ -57,8 +57,9 @@ export default function RailProjects() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-rail-spacer="">
-      <div className="flex shrink-0 items-center gap-1.5 px-2 pb-1">
-        <FolderInput size={14} className="shrink-0 text-gray-400 dark:text-gray-500" />
+      {/* 与导航项同一左网格：px-3 + 16px 图标 + gap-2.5，图标/标题/右缘都对齐菜单列 */}
+      <div className="flex shrink-0 items-center gap-2.5 px-3 pb-1">
+        <FolderInput size={16} className="shrink-0 text-gray-400 dark:text-gray-500" />
         <span className="min-w-0 truncate text-[12px] font-semibold text-gray-500 dark:text-gray-400">
           {t('page.projectSection')}
         </span>
