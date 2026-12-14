@@ -541,7 +541,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
           <div className="flex min-h-0 min-w-0 flex-1 bg-[var(--region-nav-solid,var(--region-nav))]">
           {showSidebar && <Sidebar />}
           {children}
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-l-2xl bg-[var(--region-content-solid,var(--region-content))] [box-shadow:var(--glass-shadow)]">
+          <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-l-2xl bg-[var(--region-content-solid,var(--region-content))] [box-shadow:var(--glass-shadow)]">
             {mainContent}
           </div>
           </div>

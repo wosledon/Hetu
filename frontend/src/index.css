@@ -527,6 +527,28 @@ button {
   display: none;
 }
 
+/* 纸张堆叠衬色：前一区域右缘上下各补一块同色（=圆角半径），
+   垫在后一区域左侧圆角切口下；后一区域不透明底色盖住其余部分，只露切口。 */
+.sheet-underlay::before,
+.sheet-underlay::after {
+  content: '';
+  position: absolute;
+  right: -1rem;
+  width: 1rem;
+  height: 1rem;
+  z-index: -1;
+  pointer-events: none;
+  background-color: inherit;
+}
+
+.sheet-underlay::before {
+  top: 0;
+}
+
+.sheet-underlay::after {
+  bottom: 0;
+}
+
 /* ===== Glass morphism nav ===== */
 .glass-nav {
   background-color: var(--glass-nav-bg);
