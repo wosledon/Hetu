@@ -77,6 +77,26 @@ body {
   background: rgba(255, 255, 255, 0.18);
 }
 
+/* 悬停才显形的滚动条：thumb 默认透明、移入上色；宽度常驻避免显隐时布局跳动 */
+.scroll-hover {
+  scrollbar-color: transparent transparent;
+}
+.scroll-hover:hover {
+  scrollbar-color: rgba(0, 0, 0, 0.12) transparent;
+}
+.dark .scroll-hover:hover {
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+.scroll-hover::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+.scroll-hover:hover::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+}
+.dark .scroll-hover:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+}
+
 /* ===== Animations ===== */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(4px); }

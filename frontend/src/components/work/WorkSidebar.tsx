@@ -968,7 +968,7 @@ const WorkSidebar = forwardRef<WorkSidebarHandle, WorkSidebarProps>(function Wor
         <Card padded={false} className="flex w-44 shrink-0 flex-col border-r">
           {createDialog}
           {runningFilter}
-          <div className="flex-1 overflow-y-auto p-2">{projectList}</div>
+          <div className="scroll-hover flex-1 overflow-y-auto p-2">{projectList}</div>
         </Card>
         <Card padded={false} className="flex w-56 shrink-0 flex-col border-r">
           <div className="border-b border-gray-100 p-3 dark:border-gray-800">
@@ -979,7 +979,7 @@ const WorkSidebar = forwardRef<WorkSidebarHandle, WorkSidebarProps>(function Wor
               )}
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto p-2">
+          <div className="scroll-hover flex-1 overflow-y-auto p-2">
             {selectedProject ? (
               <SessionList
                 project={selectedProject}
@@ -1009,7 +1009,7 @@ const WorkSidebar = forwardRef<WorkSidebarHandle, WorkSidebarProps>(function Wor
       <div className="flex min-h-0 w-full flex-1 flex-col">
         {createDialog}
         {runningFilter}
-        <div className="flex-1 overflow-y-auto p-2">{projectList}</div>
+        <div className="scroll-hover flex-1 overflow-y-auto p-2">{projectList}</div>
       </div>
     )
   }
@@ -1018,7 +1018,7 @@ const WorkSidebar = forwardRef<WorkSidebarHandle, WorkSidebarProps>(function Wor
     <Card padded={false} className="flex w-60 shrink-0 flex-col border-r">
       {createDialog}
       {runningFilter}
-      <div className="flex-1 overflow-y-auto p-2">
+      <div className="scroll-hover flex-1 overflow-y-auto p-2">
         {projectList}
       </div>
     </Card>
