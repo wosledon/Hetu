@@ -8,9 +8,9 @@ import { Button, SearchInput, SurfaceButton } from '../ui'
 import { POPOVER_EMPTY_CLASS, POPOVER_PANEL_CLASS, POPOVER_SECTION_TITLE_CLASS, popoverItemClass } from '../../utils/styles'
 
 /**
- * Code 会话的工作区选择：前一个下拉选「当前分支 / 新工作树」，后一个下拉选工作树的基分支。
+ * Code 会话的工作区选择：前一个下拉选「当前分支 / 新工作树」；只有当前分支模式能选分支（检出），
+ * 新工作树统一以远程主分支为基础，不再提供基分支选择。
  * 工作树不在切换时创建：会话首次发消息时后端按用户输入命名并创建（目录名 = 分支名）。
- * 放在输入框右下角、上下文占用左边。
  * 草稿会话（id 为空）还没落库：改动只存本地，随第一条消息一起创建。
  */
 export default function WorkSessionWorkspacePicker({ session, onChanged, variant = 'chip' }: { session: IWorkSession; onChanged?: (session: IWorkSession) => void; variant?: 'chip' | 'inline' }) {
@@ -164,7 +164,8 @@ export default function WorkSessionWorkspacePicker({ session, onChanged, variant
           )}
         </div>
 
-        {/* 后：分支（主工作区模式＝检出该分支；工作树模式＝新分支的起点） */}
+        {/* 后：分支（仅当前分支模式＝检出该分支；工作树模式固定远程主分支，不展示） */}
+        {(!useWorktree || created) && (
         <div className="relative z-50">
           <SurfaceButton
             onClick={() => {
@@ -177,9 +178,7 @@ export default function WorkSessionWorkspacePicker({ session, onChanged, variant
                 ? t('workspace.worktreeCreatedHint', { branch: session.branch ?? '' })
                 : branchError
                   ? branchError
-                  : useWorktree
-                    ? t('workspace.baseBranchTitle')
-                    : t('workspace.branchCheckoutTitle')
+                  : t('workspace.branchCheckoutTitle')
             }
             data-tooltip-owner={menu === 'branch' ? '' : undefined}
             className={triggerClass(false)}
@@ -187,14 +186,14 @@ export default function WorkSessionWorkspacePicker({ session, onChanged, variant
             {branchesFetching && !branchInfo
               ? <Loader2 size={11} className="shrink-0 animate-spin" />
               : <GitBranch size={11} className="shrink-0 opacity-80" />}
-            <span className="truncate">{created ? session.branch : useWorktree ? baseBranch ?? '—' : currentModeBranch ?? '—'}</span>
+            <span className="truncate">{created ? session.branch : currentModeBranch ?? '—'}</span>
             {!created && <ChevronDown size={11} className="shrink-0 opacity-70" />}
           </SurfaceButton>
 
           {menu === 'branch' && (
             <div className={`absolute bottom-full right-0 z-50 mb-2 w-64 max-w-[calc(100vw-2rem)] p-1.5 ${POPOVER_PANEL_CLASS}`}>
               <p className={POPOVER_SECTION_TITLE_CLASS}>
-                {useWorktree ? t('workspace.baseBranchTitle') : t('workspace.branchCheckoutTitle')}
+                {t('workspace.branchCheckoutTitle')}
               </p>
               {(branchInfo?.branches.length ?? 0) + (branchInfo?.remoteBranches?.length ?? 0) > 6 && (
                 <div className="px-1 pb-1.5 pt-1">
@@ -211,7 +210,7 @@ export default function WorkSessionWorkspacePicker({ session, onChanged, variant
               )}
               <div className="max-h-56 overflow-auto">
                 {localBranches.map((branch) => {
-                  const active = useWorktree ? session.baseBranch === branch : branch === currentModeBranch
+                  const active = branch === currentModeBranch
                   return (
                     <SurfaceButton
                       key={branch}
@@ -229,14 +228,14 @@ export default function WorkSessionWorkspacePicker({ session, onChanged, variant
                   )
                 })}
 
-                {/* 远程分支：选中后按同名建本地跟踪分支（主工作区）或作为工作树起点 */}
+                {/* 远程分支：选中后按同名建本地跟踪分支并检出 */}
                 {remoteBranches.length > 0 && (
                   <p className={`${POPOVER_SECTION_TITLE_CLASS} mt-1 border-t border-gray-100 dark:border-white/[0.06]`}>
                     {t('workspace.remoteBranches')}
                   </p>
                 )}
                 {remoteBranches.map((branch) => {
-                  const active = branch === (useWorktree ? session.baseBranch : currentModeBranch)
+                  const active = branch === currentModeBranch
                   return (
                     <SurfaceButton
                       key={branch}
@@ -258,6 +257,7 @@ export default function WorkSessionWorkspacePicker({ session, onChanged, variant
             </div>
           )}
         </div>
+        )}
       </div>
 
       {apply.isError && (

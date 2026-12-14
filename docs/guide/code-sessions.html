@@ -72,8 +72,8 @@
       <div class="table-wrap"><table>
         <thead><tr><th>模式</th><th>行为</th></tr></thead>
         <tbody>
-          <tr><td>当前分支</td><td>直接在项目目录工作；在会话创建时选的分支会立即检出</td></tr>
-          <tr><td>新工作树</td><td>用 <code>git worktree</code> 创建独立目录与分支，主工作区不受影响；默认在<strong>仓库父目录</strong>的 <code>.hetu-worktrees/&lt;仓库名&gt;/&lt;工作树名&gt;</code>，名字由首条消息内容生成</td></tr>
+          <tr><td>当前分支</td><td>直接在项目目录工作；在会话创建时选的分支会立即检出；右上角工具栏展示与上游的同步状态（推送 / 拉取 / 刷新）</td></tr>
+          <tr><td>新工作树</td><td>用 <code>git worktree</code> 创建独立目录与分支，主工作区不受影响；默认在<strong>仓库父目录</strong>的 <code>.hetu-worktrees/&lt;仓库名&gt;/&lt;工作树名&gt;</code>，名字由首条消息内容生成；统一以远程主分支（<code>origin/HEAD</code>，缺时退回 <code>origin/main</code> / <code>origin/master</code>）为基础，无需选基分支</td></tr>
         </tbody>
       </table></div>
       <div class="note">工作树根目录可在 <strong>设置 → 工作区</strong> 修改（绝对路径，不能位于仓库内部）。已完成的工作树按「改动已合并 + 工作区干净 + 空闲超过阈值」自动清理，可配置间隔（1 / 6 / 12 / 24 小时）、空闲时长与是否连分支一起删。</div>
@@ -160,7 +160,7 @@
         <tbody>
           <tr><td>状态与同步</td><td><code>git status --porcelain=v2 --branch</code> 解析分支、ahead / behind 与逐文件状态（避免依赖本地化输出）</td></tr>
           <tr><td>分支列表</td><td>本地 <code>for-each-ref</code> + 远程 <code>rev-parse --symbolic --remotes</code>（过滤 <code>origin/HEAD</code>）</td></tr>
-          <tr><td>创建 / 切换</td><td><code>git worktree add</code>、<code>git checkout</code>；选远程引用时自动建本地跟踪分支</td></tr>
+          <tr><td>创建 / 切换</td><td><code>git worktree add</code>、<code>git checkout</code>；检出远程引用时自动建本地跟踪分支；新工作树统一从远程主分支新建分支</td></tr>
           <tr><td>提交</td><td><code>git add</code>（支持部分暂存）+ <code>git commit</code>，作者信息取仓库配置</td></tr>
           <tr><td>拉取 / 推送</td><td><code>git pull --ff-only</code> / <code>git push</code>，结果与冲突信息回到界面</td></tr>
           <tr><td>PR / MR</td><td>GitHub 走 <code>gh pr view|checks|list|create|merge|ready|close|reopen</code>（创建用 <code>--body-file -</code> 传正文），GitLab 走 <code>glab mr view|list|create|merge|update</code>；审查意见与失败日志走 <code>gh api</code></td></tr>

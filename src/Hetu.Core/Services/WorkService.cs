@@ -410,7 +410,7 @@ public class WorkSessionService : IWorkSessionService
     }
 
     /// <summary>
-    /// 会话首次发消息时准备独立工作树：用模型按用户输入起名（目录名 = 分支名），基分支取会话选择或项目当前分支。
+    /// 会话首次发消息时准备独立工作树：用模型按用户输入起名（目录名 = 分支名），基分支统一取远程主分支。
     /// Data 为给用户看的提示文案（无需创建时为 null），Error 为失败原因（失败时调用方仍可继续在项目目录里跑）。
     /// </summary>
     public async Task<ApiResponse<string?>> EnsureWorktreeAsync(Guid sessionId, string? userMessage, CancellationToken cancellationToken = default)
@@ -433,9 +433,8 @@ public class WorkSessionService : IWorkSessionService
         if (!await _worktrees.IsGitRepoAsync(project.RootPath, cancellationToken))
             return ApiResponse<string?>.Fail(_localizer.T("workSession.worktreeNotRepo"));
 
-        var baseBranch = string.IsNullOrWhiteSpace(session.BaseBranch)
-            ? await _worktrees.GetCurrentBranchAsync(project.RootPath, cancellationToken)
-            : session.BaseBranch.Trim();
+        // 新工作树统一以远程主分支为基础（origin/HEAD → origin/main/master）；纯本地仓库退回当前分支
+        var baseBranch = await _worktrees.ResolveIntegrationRefAsync(project.RootPath, cancellationToken);
 
         var name = await _namer.SuggestAsync(userMessage, session.Id, session.ModelId, cancellationToken);
 

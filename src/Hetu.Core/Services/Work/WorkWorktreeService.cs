@@ -113,8 +113,8 @@ public class WorkWorktreeService
     }
 
     /// <summary>
-    /// 挂出工作树：优先直接检出 <paramref name="baseBranch"/>；该分支已被别处检出（git 不允许两处同分支）时，
-    /// 改用 <paramref name="fallbackBranch"/> 从它新建分支。返回真正检出的分支名。
+    /// 挂出工作树：从 <paramref name="baseBranch"/>（本地或远程引用）新建 <paramref name="fallbackBranch"/> 分支并检出，
+    /// 工作树始终拥有自己的分支，不会占用基分支。返回真正检出的分支名。
     /// </summary>
     public async Task<(bool Ok, string? Error, string? Branch)> CreateAsync(
         string projectRoot, string worktreePath, string fallbackBranch, string? baseBranch,
@@ -131,35 +131,12 @@ public class WorkWorktreeService
 
         var runner = new LocalCommandRunner(projectRoot, _localizer);
         var path = runner.Quote(worktreePath.Replace('\\', '/'));
-        // 远程引用（origin/feature-x）：直接检出会进 detached HEAD，改为按它建本地跟踪分支
-        var useRemoteBase = !string.IsNullOrWhiteSpace(baseBranch) && await IsRemoteRefAsync(projectRoot, baseBranch!, cancellationToken);
-        if (useRemoteBase)
-        {
-            var local = LocalNameOf(baseBranch!);
-            if (!await BranchExistsAsync(projectRoot, local, cancellationToken))
-            {
-                var (trackCode, trackOut) = await RunGitAsync(
-                    runner, $"worktree add -b {runner.Quote(local)} {path} {runner.Quote(baseBranch!)}", cancellationToken);
-                if (trackCode == 0) return (true, null, local);
-                await RunGitAsync(runner, "worktree prune", cancellationToken);
-                TryDeleteDirectory(worktreePath);
-                return (false, FirstLine(trackOut), null);
-            }
-            baseBranch = local;
-        }
-
-        if (!string.IsNullOrWhiteSpace(baseBranch))
-        {
-            var (code, _) = await RunGitAsync(runner, $"worktree add {path} {runner.Quote(baseBranch)}", cancellationToken);
-            if (code == 0) return (true, null, baseBranch);
-            // 直接检出失败（通常是被主工作区占用）：清掉可能的残留目录与元数据后改新建分支
-            await RunGitAsync(runner, "worktree prune", cancellationToken);
-            TryDeleteDirectory(worktreePath);
-        }
-
-        var (newCode, newOutput) = await RunGitAsync(
+        var (code, output) = await RunGitAsync(
             runner, $"worktree add -b {runner.Quote(fallbackBranch)} {path} {runner.Quote(baseBranch ?? "HEAD")}", cancellationToken);
-        return newCode == 0 ? (true, null, fallbackBranch) : (false, FirstLine(newOutput), null);
+        if (code == 0) return (true, null, fallbackBranch);
+        await RunGitAsync(runner, "worktree prune", cancellationToken);
+        TryDeleteDirectory(worktreePath);
+        return (false, FirstLine(output), null);
     }
 
     /// <summary>

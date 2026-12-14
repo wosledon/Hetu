@@ -1654,6 +1654,8 @@ export default function WorkSessionArea({
           {session.turnCount > 0 && ` · ${t('session.turnCount', { count: session.turnCount })}`}
         </span>
         <div className="ml-auto flex items-center gap-1 rounded-xl border border-gray-200/70 bg-white/50 p-1 dark:border-white/[0.07] dark:bg-white/[0.03]">
+          {/* 同步状态收进右上角工具栏；仅当前分支模式展示（工作树会话走自己分支的推送/PR） */}
+          {!session.useWorktree && !session.worktreePath && <WorkGitSyncControl session={session} />}
           <AgentUsageBadge
             usage={usageTotal}
             className="hidden bg-gray-100 dark:bg-gray-800 sm:inline-flex"
@@ -1863,12 +1865,10 @@ export default function WorkSessionArea({
       {/* 输入区与正文同宽；空会话时起步引导作为首屏主视觉 */}
       <div className={emptyConversation ? 'flex min-h-0 w-full flex-1 flex-col justify-center px-4 pb-24 pt-6 sm:px-6' : 'shrink-0 px-4 pb-5 pt-2 sm:px-6'}>
         {emptyConversation && (
-          /* 首屏一行词：工作区/分支以下划线文字嵌入句中，点击下拉切换；同步状态缀在句尾 */
+          /* 首屏一行词：工作区/分支以下划线文字嵌入句中，点击下拉切换 */
           <div className="mx-auto mb-6 flex w-full max-w-4xl flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[13px] text-gray-500 dark:text-gray-400">
             <span>{t('session.emptyLineBefore', { project: project?.name ?? '' })}</span>
             {!sessionStarted && <WorkSessionWorkspacePicker session={session} onChanged={onSessionUpdated} variant="inline" />}
-            {/* 同步状态紧跟分支选择，语义成组 */}
-            <WorkGitSyncControl session={session} />
             <span>{t('session.emptyLineAfter')}</span>
           </div>
         )}
@@ -2028,11 +2028,10 @@ export default function WorkSessionArea({
                   <Stethoscope size={13} />
                 </SurfaceButton>
               )}
-              {/* 已开始会话：分支/工作树/同步状态收进额头提示条右侧；空会话在起步引导里 */}
-              {!emptyConversation && (
+              {/* 已开始会话不再展示切换；空会话的切换在起步引导里，同步状态在右上角工具栏 */}
+              {!emptyConversation && !sessionStarted && (
                 <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
-                  {!sessionStarted && <WorkSessionWorkspacePicker session={session} onChanged={onSessionUpdated} />}
-                  <WorkGitSyncControl session={session} />
+                  <WorkSessionWorkspacePicker session={session} onChanged={onSessionUpdated} />
                 </div>
               )}
             </div>

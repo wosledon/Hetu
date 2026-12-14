@@ -72,8 +72,8 @@
       <div class="table-wrap"><table>
         <thead><tr><th>Mode</th><th>Behaviour</th></tr></thead>
         <tbody>
-          <tr><td>Current branch</td><td>Work directly in the project directory; the branch chosen at session creation is checked out immediately</td></tr>
-          <tr><td>New worktree</td><td><code>git worktree</code> creates a separate directory and branch so the main checkout is untouched. Default location: <code>.hetu-worktrees/&lt;repo&gt;/&lt;worktree&gt;</code> next to the repository; the name comes from your first message</td></tr>
+          <tr><td>Current branch</td><td>Work directly in the project directory; the branch chosen at session creation is checked out immediately; the top-right toolbar shows upstream sync state (push / pull / refresh)</td></tr>
+          <tr><td>New worktree</td><td><code>git worktree</code> creates a separate directory and branch so the main checkout is untouched. Default location: <code>.hetu-worktrees/&lt;repo&gt;/&lt;worktree&gt;</code> next to the repository; the name comes from your first message. Always based on the remote main branch (<code>origin/HEAD</code>, falling back to <code>origin/main</code> / <code>origin/master</code>); no base-branch picking</td></tr>
         </tbody>
       </table></div>
       <div class="note">The worktree root is configurable in <strong>Settings → Workspace</strong> (absolute path, must not be inside a repository). Finished worktrees are cleaned up when their changes are merged, the working tree is clean and they have been idle past the threshold — configurable interval (1 / 6 / 12 / 24 h), idle time, and whether the branch is deleted too.</div>
@@ -160,7 +160,7 @@
         <tbody>
           <tr><td>Status and sync</td><td><code>git status --porcelain=v2 --branch</code> parses branch, ahead / behind and per-file state (never localized output)</td></tr>
           <tr><td>Branch list</td><td>Local via <code>for-each-ref</code>, remote via <code>rev-parse --symbolic --remotes</code> (filtering <code>origin/HEAD</code>)</td></tr>
-          <tr><td>Create / checkout</td><td><code>git worktree add</code>, <code>git checkout</code>; picking a remote ref creates a local tracking branch</td></tr>
+          <tr><td>Create / checkout</td><td><code>git worktree add</code>, <code>git checkout</code>; checking out a remote ref creates a local tracking branch; new worktrees always branch off the remote main branch</td></tr>
           <tr><td>Commit</td><td><code>git add</code> (partial staging supported) plus <code>git commit</code>; author comes from repo config</td></tr>
           <tr><td>Pull / push</td><td><code>git pull --ff-only</code> / <code>git push</code>, with results and conflicts surfaced in the UI</td></tr>
           <tr><td>PR / MR</td><td>GitHub via <code>gh pr view|checks|list|create|merge|ready|close|reopen</code> (body sent through <code>--body-file -</code>), GitLab via <code>glab mr view|list|create|merge|update</code>; review comments and failure logs come from <code>gh api</code></td></tr>
