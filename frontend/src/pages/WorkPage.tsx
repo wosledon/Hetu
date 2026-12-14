@@ -1,17 +1,18 @@
-import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowDownUp, FolderInput, FolderTree, Plus, SlidersHorizontal } from 'lucide-react'
+import { FolderInput, Plus } from 'lucide-react'
 import AppLayout from '../components/AppLayout'
 import WorkSidebar, { type WorkSidebarHandle } from '../components/work/WorkSidebar'
+import ProjectViewMenu from '../components/work/ProjectViewMenu'
 import WorkSessionArea from '../components/work/WorkSessionArea'
 import { workProjectService, workSessionService } from '../services/workService'
 import { onUiAction } from '../services/signalrService'
 import type { IWorkProject, IWorkSession } from '../types/work'
-import { ContextMenu, IconButton, PageContainer, SearchInput, SurfaceButton, WorkbenchColumn } from '../components/ui'
+import { IconButton, PageContainer, WorkbenchColumn } from '../components/ui'
 import { useUIStore } from '../stores/uiStore'
-import type { ProjectGroupBy, ProjectSortBy } from '../stores/uiStore'
+import { readLastSession, writeLastSession } from '../utils/workLastSession'
 
 const WorkExplorer = lazy(() => import('../components/work/WorkExplorer'))
 
@@ -20,123 +21,6 @@ const DEFAULT_RIGHT_WIDTH = 560
 const MIN_RIGHT_WIDTH = 320
 const MAX_RIGHT_WIDTH = 1200
 
-/**
- * 最近打开的编码会话（projectId + sessionId）。
- * URL 参数只在带参访问时有效——点导航栏「Code」进去的是裸 /code，参数丢了会话还是回不来。
- * sessionStorage 按标签页保存，覆盖「切走再回来」与「刷新」，关掉标签页即忘。
- */
-const LAST_SESSION_KEY = 'hetu:code-last-session'
-
-const readLastSession = (): { projectId?: string; sessionId?: string } => {
-  try {
-    const raw = sessionStorage.getItem(LAST_SESSION_KEY)
-    const parsed = raw ? (JSON.parse(raw) as { projectId?: string; sessionId?: string }) : {}
-    return typeof parsed.sessionId === 'string' && parsed.sessionId ? parsed : {}
-  } catch {
-    return {}
-  }
-}
-
-const writeLastSession = (projectId?: string, sessionId?: string) => {
-  try {
-    if (projectId && sessionId) sessionStorage.setItem(LAST_SESSION_KEY, JSON.stringify({ projectId, sessionId }))
-    else sessionStorage.removeItem(LAST_SESSION_KEY)
-  } catch { /* 隐私模式下 sessionStorage 不可写，忽略 */ }
-}
-
-/**
- * 项目节的视图选择器：占住左栏标题行上原来搜索按钮的位置。
- * 一级菜单向右展开，内含搜索框；「分组方式 / 排序方式」各自再向右展开二级菜单（带当前值提示）。
- */
-function ProjectViewMenu({ search, onSearchChange }: { search: string; onSearchChange: (value: string) => void }) {
-  const { t } = useTranslation('work')
-  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null)
-  const close = useCallback(() => setAnchor(null), [])
-  const triggerRef = useRef<HTMLButtonElement>(null)
-
-  const groupBy = useUIStore((state) => state.projectGroupBy)
-  const sortBy = useUIStore((state) => state.projectSortBy)
-  const setGroupBy = useUIStore((state) => state.setProjectGroupBy)
-  const setSortBy = useUIStore((state) => state.setProjectSortBy)
-
-  const groupOptions: Array<[ProjectGroupBy, string]> = [
-    ['category', t('sidebar.groupByCategory')],
-    ['group', t('sidebar.groupByGroup')],
-    ['connection', t('sidebar.groupByConnection')],
-    ['none', t('sidebar.groupByNone')],
-  ]
-  const sortOptions: Array<[ProjectSortBy, string]> = [
-    ['manual', t('sidebar.sortByManual')],
-    ['name', t('sidebar.sortByName')],
-    ['updated', t('sidebar.sortByUpdated')],
-    ['sessions', t('sidebar.sortBySessions')],
-  ]
-  const groupLabel = groupOptions.find(([v]) => v === groupBy)?.[1] ?? ''
-  const sortLabel = sortOptions.find(([v]) => v === sortBy)?.[1] ?? ''
-
-  const openPanel = () => {
-    const rect = triggerRef.current?.getBoundingClientRect()
-    if (rect) setAnchor({ x: rect.left, y: rect.bottom + 4 })
-  }
-
-  return (
-    <>
-      <SurfaceButton
-        ref={triggerRef}
-        onClick={() => (anchor ? close() : openPanel())}
-        title={t('page.projectView')}
-        aria-label={t('page.projectView')}
-        aria-expanded={!!anchor}
-        className={`shrink-0 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/[0.06] dark:hover:text-gray-300 ${
-          anchor || search ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300' : ''
-        }`}
-      >
-        <SlidersHorizontal size={15} />
-      </SurfaceButton>
-      <ContextMenu
-        anchor={anchor}
-        onClose={close}
-        minWidth={196}
-        header={
-          <SearchInput
-            size="sm"
-            autoFocus
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={t('page.searchProjectsPlaceholder')}
-            className="w-full"
-          />
-        }
-        items={[
-          {
-            key: 'group',
-            label: t('page.groupBy'),
-            icon: <FolderTree size={14} className="shrink-0 text-gray-400" />,
-            hint: groupLabel,
-            items: groupOptions.map(([value, label]) => ({
-              key: value,
-              label,
-              checked: groupBy === value,
-              onSelect: () => setGroupBy(value),
-            })),
-          },
-          {
-            key: 'sort',
-            label: t('page.sortBy'),
-            icon: <ArrowDownUp size={14} className="shrink-0 text-gray-400" />,
-            hint: sortLabel,
-            items: sortOptions.map(([value, label]) => ({
-              key: value,
-              label,
-              checked: sortBy === value,
-              onSelect: () => setSortBy(value),
-            })),
-          },
-        ]}
-      />
-    </>
-  )
-}
 
 /** 左栏顶部工具条已并入 WorkbenchColumn 的统一列头（图标 / 标题 / 计数 / 操作）。 */
 
@@ -192,18 +76,53 @@ export default function WorkPage() {
   // 会话选择只放在组件 state 里：切去别的页面再回来 WorkPage 重挂载，chosenSession 丢光，
   // 用户回到 /code 看到的是空页面（「会话就断了」）。URL 参数优先，其次 sessionStorage 里
   // 最近打开的会话（点导航栏「Code」进来是裸 /code，没有参数）。
-  const sessionParam = searchParams.get('session') ?? lastSession.sessionId ?? null
-  const projectParam = searchParams.get('project') ?? lastSession.projectId ?? null
+  const navStyle = useUIStore((state) => state.navStyle)
+  /** 垂直列表：项目树在导航导轨里，本页不再画项目栏，内容区直接展示对话 */
+  const railProjects = navStyle === 'verticalList'
 
-  // 未显式选择时默认使用第一个项目
-  const selectedProject = preferredProject ?? projects.find((p) => p.id === projectParam) ?? projects[0] ?? null
+  const urlProject = searchParams.get('project')
+  const urlSession = searchParams.get('session')
+  const draftParam = searchParams.get('draft') === '1'
+  // 裸 /code 用最近会话兜底；URL 换了项目时旧会话不跟过去
+  const sessionParam = urlSession ?? (urlProject ? (lastSession.projectId === urlProject ? lastSession.sessionId : null) : lastSession.sessionId) ?? null
+  const projectParam = urlProject ?? lastSession.projectId ?? null
+
+  // URL 优先（导轨项目树靠改 URL 选择），未显式选择时默认第一个项目
+  const selectedProject = projects.find((p) => p.id === projectParam) ?? preferredProject ?? projects[0] ?? null
 
   const { data: paramSession } = useQuery({
     queryKey: ['workSession', sessionParam],
     queryFn: () => workSessionService.getById(sessionParam!),
     enabled: !!sessionParam && chosenSession?.id !== sessionParam,
   })
-  const selectedSession = chosenSession ?? paramSession ?? null
+  // 垂直列表无项目栏：没带会话参数时直接落到该项目最近一条会话（无会话则起草稿），内容区即对话
+  const { data: autoSessions } = useQuery({
+    queryKey: ['workSessions', selectedProject?.id, ''],
+    queryFn: () => workProjectService.getSessions(selectedProject!.id),
+    enabled: railProjects && !sessionParam && !draftParam && !!selectedProject,
+  })
+  const draftSession = useMemo<IWorkSession | null>(() => {
+    if (!railProjects || !draftParam || !selectedProject) return null
+    const now = new Date().toISOString()
+    return {
+      id: '',
+      projectId: selectedProject.id,
+      title: '',
+      messageCount: 0,
+      permissionMode: 'ask',
+      agentMode: 'interactive',
+      turnCount: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      cachedTokens: 0,
+      totalTokens: 0,
+      createdAt: now,
+      updatedAt: now,
+    }
+  }, [railProjects, draftParam, selectedProject])
+  const urlSessionData = paramSession?.id === sessionParam ? paramSession : null
+  const chosenForProject = chosenSession?.projectId === selectedProject?.id ? chosenSession : null
+  const selectedSession = urlSessionData ?? chosenForProject ?? (railProjects ? (draftParam ? draftSession : autoSessions?.[0] ?? null) : null)
 
   /** 同步 URL 上的 project / session，并记进 sessionStorage：刷新与「切走再回来」都回到同一处 */
   const syncSelectionToUrl = (projectId?: string, sessionId?: string) => {
@@ -212,6 +131,7 @@ export default function WorkPage() {
     if (projectId) params.set('project', projectId)
     if (sessionId) params.set('session', sessionId)
     else params.delete('session')
+    params.delete('draft')
     setSearchParams(params, { replace: true })
   }
 
@@ -263,6 +183,7 @@ export default function WorkPage() {
     })
     const params = new URLSearchParams(searchParams)
     params.set('project', project.id)
+    params.delete('draft')
     setSearchParams(params, { replace: true })
   }
 
@@ -308,7 +229,7 @@ export default function WorkPage() {
 
   // 窗口过窄时：面板自动收起，宽度钳制在可用空间内，避免对话区被压没
   useEffect(() => {
-    const SIDEBAR_W = 256
+    const SIDEBAR_W = railProjects ? 0 : 256
     const CHAT_MIN_W = 320
     const clamp = () => {
       const available = window.innerWidth - SIDEBAR_W - CHAT_MIN_W
@@ -318,7 +239,7 @@ export default function WorkPage() {
     clamp()
     window.addEventListener('resize', clamp)
     return () => window.removeEventListener('resize', clamp)
-  }, [])
+  }, [railProjects])
 
   return (
     <AppLayout
@@ -375,6 +296,7 @@ export default function WorkPage() {
         </PageContainer>
       }
     >
+      {!railProjects && (
           <WorkbenchColumn
             role="secondary"
             resizable
@@ -415,6 +337,7 @@ export default function WorkPage() {
               }}
             />
           </WorkbenchColumn>
+      )}
     </AppLayout>
   )
 }

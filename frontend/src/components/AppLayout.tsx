@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import Sidebar from './Sidebar'
 import { EmbeddedLayoutContext } from './EmbeddedLayoutContext'
 import UserMenuCard from './UserMenuCard'
+import RailProjects from './projects/RailProjects'
 import UpdatePanel from './UpdatePanel'
 import SlidingPill from './SlidingPill'
 import { segmentButtonClass, segmentTextClass } from '../utils/styles'
@@ -144,6 +145,8 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
   // 非垂直导航固定平铺：用派生值代替「在 effect 里同步 setState 复位」
   const railCompactActive = isVertical && railCompact
   const railFlat = isVertical && !railCompactActive
+  /** 垂直列表：Code 不占导航槽，项目树直接长在动态区下方（RailProjects） */
+  const railFixedItems = isVerticalList ? fixedItems.filter((item) => item.path !== '/code') : fixedItems
   /** 上限截断 + 未开启的入口统一收进「更多」 */
   const moreItems = useMemo(
     () => dynamicItems.filter((item) => !(railFlat ? flatVisibleSet : compactVisibleSet).has(item.path)),
@@ -377,7 +380,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
       ) : null}
       {railTrack('rail-main', (
         <>
-          {fixedItems.map(renderVerticalNavButton)}
+          {railFixedItems.map(renderVerticalNavButton)}
 
           {/* 与水平导航一致：固定项与动态项合轨，中间一条分隔线 */}
           {(railExpanded || compactVisibleItems.length > 0 || lastMoreItemData || moreItems.length > 0) && (
@@ -413,7 +416,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
         </>
       ))}
 
-      <div className="flex-1" data-rail-spacer="" />
+      {isListExpanded ? <RailProjects /> : <div className="flex-1" data-rail-spacer="" />}
 
       <UserMenuCard variant={isListExpanded ? 'railList' : isListIconOnly ? 'railIcon' : 'rail'} />
       </div>

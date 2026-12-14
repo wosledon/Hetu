@@ -1,0 +1,84 @@
+import { useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { FolderInput, Plus } from 'lucide-react'
+import WorkSidebar, { type WorkSidebarHandle } from '../work/WorkSidebar'
+import ProjectViewMenu from '../work/ProjectViewMenu'
+import { IconButton } from '../ui'
+import { workProjectService } from '../../services/workService'
+import { readLastSession, writeLastSession } from '../../utils/workLastSession'
+
+/**
+ * 垂直列表导航的项目节：Code 菜单不占导航槽，项目树（项目下挂会话）直接长在动态区下方；
+ * 选择走 URL（/code?project&session），Code 页据此直接展示对话，不再重复一栏项目树。
+ * 根节点带 data-rail-spacer：导轨紧凑态高度判定忽略本节，剩余高度全给它内部滚动。
+ */
+export default function RailProjects() {
+  const { t } = useTranslation('work')
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const queryClient = useQueryClient()
+  const sidebarRef = useRef<WorkSidebarHandle>(null)
+  const [search, setSearch] = useState('')
+  const { data: projects = [] } = useQuery({ queryKey: ['workProjects'], queryFn: workProjectService.getAll })
+
+  // 无 URL 参数时与 Code 页的自动回落保持一致：最近会话的项目（否则第一个项目）+ 其最近一条会话
+  const [lastSession] = useState(readLastSession)
+  const urlProject = searchParams.get('project')
+  const urlSession = searchParams.get('session')
+  const selectedProjectId = urlProject ?? lastSession.projectId ?? projects[0]?.id
+  const sessionParam = urlSession ?? (urlProject ? (lastSession.projectId === urlProject ? lastSession.sessionId : null) : lastSession.sessionId) ?? null
+  const { data: autoSessions } = useQuery({
+    queryKey: ['workSessions', selectedProjectId, ''],
+    queryFn: () => workProjectService.getSessions(selectedProjectId!),
+    enabled: !sessionParam && !!selectedProjectId,
+  })
+  const selectedSessionId = sessionParam ?? autoSessions?.[0]?.id
+
+  const go = (projectId: string, sessionId?: string, draft?: boolean) => {
+    writeLastSession(projectId, sessionId)
+    const params = new URLSearchParams()
+    params.set('project', projectId)
+    if (sessionId) params.set('session', sessionId)
+    if (draft) params.set('draft', '1')
+    navigate(`/code?${params.toString()}`)
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col" data-rail-spacer="">
+      <div className="flex shrink-0 items-center gap-1 px-2 pt-2">
+        <FolderInput size={13} className="shrink-0 text-gray-400 dark:text-gray-500" />
+        <span className="min-w-0 flex-1 truncate text-[11px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">
+          {t('page.projectSection')}
+        </span>
+        <span className="shrink-0 text-[11px] text-gray-400 dark:text-gray-500">{projects.length}</span>
+        <ProjectViewMenu search={search} onSearchChange={setSearch} />
+        <IconButton label={t('page.newProject')} onClick={() => sidebarRef.current?.startCreateProject()}>
+          <Plus size={14} />
+        </IconButton>
+      </div>
+      <WorkSidebar
+        ref={sidebarRef}
+        embedded
+        search={search}
+        selectedProjectId={selectedProjectId}
+        selectedSessionId={selectedSessionId}
+        onSelectProject={(project) => go(project.id)}
+        onSelectSession={(session) => go(session.projectId, session.id)}
+        onStartDraftSession={(project) => go(project.id, undefined, true)}
+        onProjectDeleted={(projectId) => {
+          queryClient.invalidateQueries({ queryKey: ['workProjects'] })
+          queryClient.invalidateQueries({ queryKey: ['workSessions'] })
+          if (selectedProjectId === projectId) navigate('/code', { replace: true })
+        }}
+        onSessionDeleted={(sessionId) => {
+          queryClient.invalidateQueries({ queryKey: ['workSessions'] })
+          if (selectedSessionId === sessionId && selectedProjectId) {
+            navigate(`/code?project=${selectedProjectId}`, { replace: true })
+          }
+        }}
+      />
+    </div>
+  )
+}
