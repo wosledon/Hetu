@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, Trash2, Monitor, Sun, Moon, ChevronDown, ChevronUp, GripVertical, RotateCcw, Menu, Columns2, PanelLeft, Coins, PanelTop, GalleryVerticalEnd, AlignLeft, Info, Brain, FolderGit2, Palette, Bot, Cpu, Database, Sparkles, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Tag, Zap, Wrench, Network, ListTodo, CalendarClock, Atom, Boxes, GitBranch, LayoutGrid } from 'lucide-react'
+import { Settings, Trash2, Monitor, Sun, Moon, ChevronDown, ChevronUp, GripVertical, RotateCcw, Menu, Columns2, PanelLeft, Coins, PanelTop, GalleryVerticalEnd, AlignLeft, Info, Brain, FolderGit2, Palette, Bot, Cpu, Database, Sparkles, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Tag, Zap, Wrench, Network, ListTodo, CalendarClock, Atom, Boxes, GitBranch, LayoutGrid, Plus } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import AppLayout from '../components/AppLayout'
@@ -21,10 +21,10 @@ import { useUIStore, type TooltipSidePref, type TooltipStyle } from '../stores/u
 import { settingService } from '../services/settingService'
 import { aiProviderService } from '../services/aiProviderService'
 import { applyLanguage } from '../i18n'
-import { DEFAULT_DYNAMIC_NAV_ITEMS, DEFAULT_FIXED_NAV_ITEMS, isSettingsNavPath, reorderNavPaths, resolveNavItems, sanitizeNavPaths, type NavItem } from '../utils/navItems'
+import { DEFAULT_DYNAMIC_NAV_ITEMS, DEFAULT_FIXED_NAV_ITEMS, SETTINGS_NAV_PATHS, reorderNavPaths, resolveNavItems, sanitizeNavPaths, type NavItem } from '../utils/navItems'
 import { recoverableQueryOptions } from '../utils/queryClient'
 import type { IAppSettingsSnapshot } from '../types'
-import { Badge, Button, Input, PageContainer, Slider, Switch, Textarea, SurfaceButton, WorkbenchColumn } from '../components/ui'
+import { Badge, Button, IconButton, Input, PageContainer, Slider, Switch, Textarea, SurfaceButton, WorkbenchColumn } from '../components/ui'
 
 type Theme = 'light' | 'dark' | 'system'
 type SettingsSection = 'app' | 'appearance' | 'navigation' | 'models' | 'ai' | 'database' | 'trash' | 'workspace' | 'cost' | 'memory' | 'about'
@@ -1163,8 +1163,13 @@ function NavigationSettingsSection({
   const [dragging, setDragging] = useState<NavDragState | null>(null)
   const [dropTarget, setDropTarget] = useState<{ zone: NavZone; index: number } | null>(null)
 
-  const fixedItems = useMemo(() => resolveNavItems(fixedNavItems).filter((item) => !isSettingsNavPath(item.path)), [fixedNavItems])
-  const dynamicItems = useMemo(() => resolveNavItems(dynamicNavItems).filter((item) => !isSettingsNavPath(item.path)), [dynamicNavItems])
+  const fixedItems = useMemo(() => resolveNavItems(fixedNavItems), [fixedNavItems])
+  const dynamicItems = useMemo(() => resolveNavItems(dynamicNavItems), [dynamicNavItems])
+  /** 收纳在设置「功能管理」但尚未进入任何分区的入口：可加回动态区再上导航 */
+  const availableItems = useMemo(
+    () => resolveNavItems(SETTINGS_NAV_PATHS).filter((item) => !fixedNavItems.includes(item.path) && !dynamicNavItems.includes(item.path)),
+    [fixedNavItems, dynamicNavItems],
+  )
   const pinnedSet = useMemo(() => new Set(pinnedNavItems), [pinnedNavItems])
 
   const handleDragStart = (path: string, from: NavZone) => setDragging({ path, from })
@@ -1392,6 +1397,30 @@ function NavigationSettingsSection({
             )}
           </div>
         </div>
+
+        {/* 可添加：收纳在设置「功能管理」的入口，加回动态区后可开关上导航 */}
+        {availableItems.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('navigation.availableZone')}</label>
+              <span className="text-[11px] text-gray-400 dark:text-gray-500">{t('navigation.availableZoneHint')}</span>
+            </div>
+            <div className="space-y-1.5 rounded-xl border border-dashed border-gray-200 p-2 dark:border-white/[0.08]">
+              {availableItems.map((item) => {
+                const Icon = item.icon
+                return (
+                  <div key={item.path} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-gray-600 dark:text-gray-300">
+                    <Icon size={14} className="shrink-0 text-gray-400 dark:text-gray-500" />
+                    <span className="min-w-0 flex-1 truncate">{t(item.labelKey)}</span>
+                    <IconButton label={t('navigation.addToDynamic')} onClick={() => setDynamicNavItems([...dynamicNavItems, item.path])}>
+                      <Plus size={14} />
+                    </IconButton>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
