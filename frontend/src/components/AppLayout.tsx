@@ -340,7 +340,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
       </SlidingPill>
     )
 
-  /** 分组符：河图点阵 SVG 饰线（渐隐发丝 + 双点 + 菱形），上下留白统一 8px（轨内 gap2+my6 / 轨外 gap6+my2） */
+  /** 分组符：河水流波 SVG（两道反相细波、两端渐隐），上下留白统一 8px（轨内 gap2+my6 / 轨外 gap6+my2） */
   const railSeparatorInnerClass = 'my-[6px] flex shrink-0 items-center justify-center'
   const railSeparatorOuterClass = 'my-[2px] flex shrink-0 items-center justify-center'
 
@@ -422,7 +422,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
         <>
           {railFixedItems.map(renderVerticalNavButton)}
 
-          {/* 固定/动态分组：河图点阵饰线；动态区空时不画 */}
+          {/* 固定/动态分组：水流波饰线；动态区空时不画 */}
           {hasDynamicRail && (
             <>
               <div className={railSeparatorInnerClass}><RailSeparator /></div>
