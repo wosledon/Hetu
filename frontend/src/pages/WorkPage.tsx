@@ -206,6 +206,8 @@ export default function WorkPage() {
   const panelAvailable = useCallback(() =>
     window.innerWidth - railW - (railProjects ? 0 : readStoredWidth('work-projects', 256, 180, 480)) - CHAT_COMFORT_WIDTH
   , [railW, railProjects])
+  /** 空间不足以同时保会话舒适宽 + 面板最小宽时：面板改浮层，不挤占会话区 */
+  const panelOverlay = !rightCollapsed && panelAvailable() < MIN_RIGHT_WIDTH
 
   // 拖拽调整右侧面板宽度
   const onDragStart = useCallback((e: React.MouseEvent) => {
@@ -225,7 +227,9 @@ export default function WorkPage() {
       // 手柄是右侧面板左边框：鼠标左移 = 面板变宽，右移 = 变窄
       const delta = e.clientX - d.startX
       const next = d.startWidth - delta
-      setRightWidth(Math.max(MIN_RIGHT_WIDTH, Math.min(Math.min(MAX_RIGHT_WIDTH, panelAvailable()), next)))
+      // 浮层态不挤占会话区，宽度只受自身上下限约束
+      const cap = panelOverlay ? MAX_RIGHT_WIDTH : Math.min(MAX_RIGHT_WIDTH, panelAvailable())
+      setRightWidth(Math.max(MIN_RIGHT_WIDTH, Math.min(cap, next)))
     }
     const onUp = () => {
       dragging.current = null
@@ -238,12 +242,9 @@ export default function WorkPage() {
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mouseup', onUp)
     }
-  }, [panelAvailable])
+  }, [panelAvailable, panelOverlay])
 
   // 窗口过窄时：面板自动收起，宽度钳制在可用空间内，避免对话区被压没
-  /** 空间不足以同时保会话舒适宽 + 面板最小宽时：面板改浮层，不挤占会话区 */
-  const panelOverlay = !rightCollapsed && panelAvailable() < MIN_RIGHT_WIDTH
-
   useEffect(() => {
     const clamp = () => {
       setWindowW(window.innerWidth)
@@ -283,15 +284,17 @@ export default function WorkPage() {
           {/* 面板收起时不常驻右侧：只在项目会话内通过会话头部按钮打开 */}
           {!rightCollapsed && (
             <>
-              {!panelOverlay && (
-                <div
-                  onMouseDown={onDragStart}
-                  className="group relative w-px shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-blue-400 dark:hover:bg-blue-500"
-                  title={t('page.dragPanelWidth')}
-                >
-                  <span className="absolute inset-y-0 -left-[3px] w-[7px]" />
-                </div>
-              )}
+              {/* 静止也留一条发丝线标示拖拽位置；浮层态手柄贴在面板左缘 */}
+              <div
+                onMouseDown={onDragStart}
+                className={panelOverlay
+                  ? 'absolute bottom-0 top-0 z-30 w-px cursor-col-resize bg-gray-200/80 transition-colors hover:bg-blue-400 dark:bg-white/10 dark:hover:bg-blue-500'
+                  : 'group relative w-px shrink-0 cursor-col-resize bg-gray-200/80 transition-colors hover:bg-blue-400 dark:bg-white/10 dark:hover:bg-blue-500'}
+                style={panelOverlay ? { right: rightWidth } : undefined}
+                title={t('page.dragPanelWidth')}
+              >
+                <span className="absolute inset-y-0 -left-[3px] w-[7px]" />
+              </div>
               <div
                 className={panelOverlay ? 'absolute bottom-0 right-0 top-0 z-30 flex flex-col bg-[var(--region-content-solid,var(--region-content))] shadow-2xl' : 'flex shrink-0 flex-col'}
                 style={{ width: rightWidth }}
