@@ -1147,10 +1147,11 @@ export default function ComponentsPage() {
                 <div className="mt-6">
                   <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">{t('components:layouts.anatomy')}</p>
                   <div className="flex h-72 overflow-hidden rounded-xl border border-gray-200/70 dark:border-white/[0.08]">
-                    <div className="flex w-12 shrink-0 flex-col items-center gap-1.5 border-r border-gray-200/70 bg-[var(--region-nav)] p-1.5 dark:border-white/[0.07]">
+                    <div className="flex w-12 shrink-0 flex-col items-center gap-1.5 bg-[var(--region-nav)] p-1.5">
                       <WireDot className="bg-blue-400" /><WireDot /><WireDot /><WireDot />
                       <div className="mt-auto"><WireDot /></div>
                     </div>
+                    <div className="m-1.5 flex min-w-0 flex-1 overflow-hidden rounded-lg bg-[var(--region-content)] [box-shadow:var(--glass-shadow)]">
                     <WorkbenchColumn
                       role="secondary"
                       resizable
@@ -1178,6 +1179,7 @@ export default function ComponentsPage() {
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3">
                       <Bar className="w-1/3" /><Bar className="w-full" /><Bar className="w-2/3" />
                       <span className="mt-auto text-[10px] text-gray-400 dark:text-gray-500">{t('components:layouts.detail')}</span>
+                    </div>
                     </div>
                   </div>
                   <div className="mt-1.5 grid grid-cols-[3rem_16rem_20rem_1fr] text-center text-[10px] text-gray-400 dark:text-gray-500">

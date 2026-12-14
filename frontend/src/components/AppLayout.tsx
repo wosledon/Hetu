@@ -326,7 +326,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
           出现/消失会让整条轨道左右跳。滚轮滚动仍可用。 */}
       <div
         ref={railRef}
-        className={`flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-y-auto border-r border-gray-200/80 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-white/[0.06] ${isListExpanded ? 'items-stretch px-2' : 'items-center'}`}
+        className={`flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-y-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isListExpanded ? 'items-stretch px-2' : 'items-center'}`}
       >
       {isListExpanded ? (
         <div className="mb-1 flex items-center gap-1">
@@ -448,13 +448,13 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
   )
 
   return (
-    /* 整软件是一块亚克力面：材质挂在根上，内部各面板透明、仅用 1px 分隔线拼接，
-       圆角只留外框四个角（根的 rounded-2xl + overflow-hidden 裁切）。
+    /* 整软件是一块亚克力面：材质挂在根上，内部各面板透明、仅用区域底色区分（不画分隔线），
+       内容区是带圆角与投影的浮层面板；外框圆角由根的 rounded-2xl + overflow-hidden 裁切。
        材质用默认卡片的 soft 档（32% 白）才有透出画布的亚克力质感；关掉毛玻璃时
        伪材质消失，靠根自身的 bg-white 退回纯白面板（与 Card 的降级行为一致）。 */
     <div className={`${desktop ? 'desktop-window-frame rounded-none' : 'rounded-2xl'} relative flex h-full min-h-0 min-w-0 overflow-hidden glass [--glass-bg:var(--glass-track-bg)] text-gray-900 dark:text-gray-100 ${isVertical ? 'flex-row' : 'flex-col'}`}>
       {isVertical ? verticalRail : (
-      <nav className="grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b border-gray-200/80 bg-[var(--region-nav)] px-6 dark:border-white/[0.06]">
+      <nav className="grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center bg-[var(--region-nav)] px-6">
         <div className="flex items-center justify-start">
           <SurfaceButton onClick={() => navigateTransition('/')} className="flex items-center gap-2.5 transition-opacity hover:opacity-80">
             <span className="flex h-9 w-9 items-center justify-center rounded-full">
@@ -539,15 +539,9 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <UpdatePanel />
           <div className="flex min-h-0 min-w-0 flex-1">
-          {showSidebar && (
-            <>
-              <Sidebar />
-              <div className="w-px shrink-0 bg-gray-200/80 dark:bg-white/[0.06]" />
-            </>
-          )}
-          <div className="flex min-w-0 flex-1 bg-[var(--region-content)]">
+          {showSidebar && <Sidebar />}
+          <div className="m-2 flex min-w-0 flex-1 overflow-hidden rounded-xl bg-[var(--region-content)] [box-shadow:var(--glass-shadow)]">
             {children}
-            {children && <div className="w-px shrink-0 bg-gray-200/80 dark:bg-white/[0.06]" />}
             {mainContent}
           </div>
           </div>

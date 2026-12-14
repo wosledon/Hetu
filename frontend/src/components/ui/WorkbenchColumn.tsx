@@ -32,7 +32,7 @@ export interface WorkbenchColumnProps {
   /** 固定在滚动区上方的操作区（如新建按钮） */
   beforeBody?: ReactNode
   footer?: ReactNode
-  /** 嵌在外部列容器里：吃满宽度，不画右边框与底色 */
+  /** 嵌在外部列容器里：吃满宽度，不画底色 */
   embedded?: boolean
   /** 右缘显示拖拽手柄，可左右调整列宽（embedded 时不生效） */
   resizable?: boolean
@@ -49,7 +49,7 @@ export interface WorkbenchColumnProps {
 
 /**
  * 工作台骨架列：标题行（图标 / 小标题 / 计数 / 操作）、可选搜索行、固定操作区、滚动主体与页脚。
- * 列宽、列头、分隔线与底色只在这里维护——笔记树、笔记列表、Code 项目列共用同一套骨架。
+ * 列宽、列头与底色只在这里维护——笔记树、笔记列表、Code 项目列共用同一套骨架。
  * resizable 时右缘挂 ResizeHandle，宽度按角色默认值钳制并可持久化。
  */
 export default function WorkbenchColumn({
@@ -98,7 +98,6 @@ export default function WorkbenchColumn({
           ? 'w-full'
           : cn(
               canResize ? undefined : (isSecondary ? WORKBENCH_SECONDARY_WIDTH : WORKBENCH_LIST_WIDTH),
-              'border-r border-gray-200/80 dark:border-white/[0.07]',
               isSecondary ? 'bg-[var(--region-secondary)]' : 'bg-[var(--region-list)]',
             ),
         className,
