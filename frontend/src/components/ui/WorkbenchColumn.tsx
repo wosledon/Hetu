@@ -98,7 +98,7 @@ export default function WorkbenchColumn({
           ? 'w-full'
           : cn(
               canResize ? undefined : (isSecondary ? WORKBENCH_SECONDARY_WIDTH : WORKBENCH_LIST_WIDTH),
-              'rounded-l-lg',
+              'rounded-l-2xl',
               isSecondary ? 'bg-[var(--region-secondary-solid,var(--region-secondary))]' : 'bg-[var(--region-list-solid,var(--region-list))]',
             ),
         className,

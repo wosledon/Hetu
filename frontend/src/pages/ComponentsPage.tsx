@@ -1175,7 +1175,7 @@ export default function ComponentsPage() {
                       <SurfaceButton variant="row" className="px-2 py-1.5 text-[11px] text-gray-600 dark:text-gray-300">row</SurfaceButton>
                       <SurfaceButton variant="row" className="px-2 py-1.5 text-[11px] text-gray-600 dark:text-gray-300">row</SurfaceButton>
                     </WorkbenchColumn>
-                    <div className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden rounded-l-lg bg-[var(--region-content-solid,var(--region-content))] p-3 [box-shadow:var(--glass-shadow)]">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden rounded-l-2xl bg-[var(--region-content-solid,var(--region-content))] p-3 [box-shadow:var(--glass-shadow)]">
                       <Bar className="w-1/3" /><Bar className="w-full" /><Bar className="w-2/3" />
                       <span className="mt-auto text-[10px] text-gray-400 dark:text-gray-500">{t('components:layouts.detail')}</span>
                     </div>

@@ -1336,7 +1336,7 @@ export default function GraphPage() {
         {rightPanel}
       </PageContainer>
     }>
-      <div className="flex w-64 shrink-0 flex-col rounded-l-lg bg-[var(--region-secondary-solid,var(--region-secondary))]">
+      <div className="flex w-64 shrink-0 flex-col rounded-l-2xl bg-[var(--region-secondary-solid,var(--region-secondary))]">
         <div className="border-b border-gray-200/80 bg-[var(--region-content-solid,var(--region-content))] p-4 dark:border-white/[0.07] ">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{t('graph.entitiesHeader')}</h2>
