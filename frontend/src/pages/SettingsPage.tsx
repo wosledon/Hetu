@@ -692,11 +692,38 @@ function AppearanceSettingsSection({
     const name = raw.trim().replace(/["\\]/g, '')
     if (name && name !== fontFamily) onFontFamilyChange(name)
   }
-  const applyCustomSize = (raw: string) => {
+  // 字号防抖：拖动时只移动滑块本地预览，停顿 250ms 后才全局应用并落库——
+  // 否则整个界面随拖动实时缩放，布局位移会让滑块偏离光标
+  const [sizeDraft, setSizeDraft] = useState<number | null>(null)
+  const [sizeEdit, setSizeEdit] = useState<{ base: number; text: string } | null>(null)
+  const sizeTimer = useRef<number | undefined>(undefined)
+  const onFontSizeChangeRef = useRef(onFontSizeChange)
+  useEffect(() => { onFontSizeChangeRef.current = onFontSizeChange }, [onFontSizeChange])
+  useEffect(() => () => window.clearTimeout(sizeTimer.current), [])
+
+  const displaySize = sizeDraft ?? fontSize
+  const clampSize = (v: number) => Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, v))
+  const commitSize = (v: number) => {
+    window.clearTimeout(sizeTimer.current)
+    setSizeDraft(null)
+    setSizeEdit(null)
+    const clamped = clampSize(v)
+    if (clamped !== fontSize) onFontSizeChangeRef.current(clamped)
+  }
+  const scheduleSize = (v: number) => {
+    setSizeDraft(v)
+    window.clearTimeout(sizeTimer.current)
+    sizeTimer.current = window.setTimeout(() => {
+      setSizeDraft(null)
+      const clamped = clampSize(v)
+      if (clamped !== fontSize) onFontSizeChangeRef.current(clamped)
+    }, 250)
+  }
+  const sizeText = sizeEdit && sizeEdit.base === fontSize ? sizeEdit.text : String(displaySize)
+  const applySizeText = (raw: string) => {
     const n = Number.parseInt(raw, 10)
-    if (!Number.isFinite(n)) return
-    const clamped = Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, n))
-    if (clamped !== fontSize) onFontSizeChange(clamped)
+    if (Number.isFinite(n)) commitSize(n)
+    else setSizeEdit(null)
   }
   return (
     <div className="space-y-8">
@@ -977,22 +1004,26 @@ function AppearanceSettingsSection({
             min={FONT_SIZE_MIN}
             max={FONT_SIZE_MAX}
             step={1}
-            value={fontSize}
-            onChange={(e) => onFontSizeChange(Number(e.target.value))}
+            value={displaySize}
+            onChange={(e) => scheduleSize(Number(e.target.value))}
             aria-label={t('appearance.fontSizeTitle')}
             className="flex-1"
           />
           <div className="w-24 shrink-0">
             <Input
-              key={fontSize}
               size="sm"
               type="number"
               min={FONT_SIZE_MIN}
               max={FONT_SIZE_MAX}
-              defaultValue={fontSize}
+              value={sizeText}
               aria-label={t('appearance.fontSizeTitle')}
-              onKeyDown={(e) => { if (e.key === 'Enter') applyCustomSize(e.currentTarget.value) }}
-              onBlur={(e) => applyCustomSize(e.currentTarget.value)}
+              onChange={(e) => {
+                setSizeEdit({ base: fontSize, text: e.target.value })
+                const n = Number.parseInt(e.target.value, 10)
+                if (Number.isFinite(n)) scheduleSize(n)
+              }}
+              onKeyDown={(e) => { if (e.key === 'Enter') applySizeText(e.currentTarget.value) }}
+              onBlur={(e) => applySizeText(e.currentTarget.value)}
               iconRight={<span className="text-[11px] text-gray-400">px</span>}
             />
           </div>
@@ -1002,8 +1033,8 @@ function AppearanceSettingsSection({
             <SurfaceButton
               key={size}
               variant="card"
-              selected={fontSize === size}
-              onClick={() => onFontSizeChange(size)}
+              selected={displaySize === size}
+              onClick={() => commitSize(size)}
               className="flex w-auto items-center justify-center px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-300"
             >
               {size}px
