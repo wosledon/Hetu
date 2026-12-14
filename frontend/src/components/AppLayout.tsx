@@ -1,10 +1,11 @@
-import { type ReactNode, useCallback, useState, useRef, useLayoutEffect, useMemo } from 'react'
+import { type ReactNode, useCallback, useContext, useState, useRef, useLayoutEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, Settings, Waypoints, Gauge, Inbox, PanelLeftClose, PanelLeftOpen, Ellipsis } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import Sidebar from './Sidebar'
+import { EmbeddedLayoutContext } from './EmbeddedLayoutContext'
 import BrandMark from './BrandMark'
 import GithubEntry from './GithubEntry'
 import VersionEntry from './VersionEntry'
@@ -96,6 +97,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
   const navigateTransition = useCallback((path: string) => navigate(path), [navigate])
   const location = useLocation()
   const desktop = isTauri()
+  const embedded = useContext(EmbeddedLayoutContext)
   const appName = useUIStore((state) => state.appName)
   const pinnedNavItems = useUIStore((state) => state.pinnedNavItems)
   const fixedNavPaths = useUIStore((state) => state.fixedNavItems)
@@ -449,6 +451,16 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
       </div>
     </nav>
   )
+
+  if (embedded) {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1">
+        {showSidebar && <Sidebar />}
+        {children}
+        {mainContent}
+      </div>
+    )
+  }
 
   return (
     /* 整软件是一块亚克力面：材质挂在根上，内部各面板透明、仅用区域底色区分（不画分隔线），

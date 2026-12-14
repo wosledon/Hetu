@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Settings, Trash2, Monitor, Sun, Moon, ChevronDown, ChevronUp, GripVertical, RotateCcw, Menu, Columns2, PanelLeft, Coins, PanelTop, GalleryVerticalEnd, AlignLeft, Info, Brain, FolderGit2, Palette, Bot, Cpu, Database, Sparkles, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Settings, Trash2, Monitor, Sun, Moon, ChevronDown, ChevronUp, GripVertical, RotateCcw, Menu, Columns2, PanelLeft, Coins, PanelTop, GalleryVerticalEnd, AlignLeft, Info, Brain, FolderGit2, Palette, Bot, Cpu, Database, Sparkles, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Tag, Zap, Wrench, Network, ListTodo, CalendarClock, Atom, Boxes, GitBranch, LayoutGrid } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import AppLayout from '../components/AppLayout'
+import { EmbeddedLayoutContext } from '../components/EmbeddedLayoutContext'
 import { ACCENT_PRESETS, BACKGROUND_PRESETS, FONT_FAMILY_PRESETS, FONT_SIZE_PRESETS, FONT_SIZE_MIN, FONT_SIZE_MAX, REGION_PALETTES, UI_ZOOM_PRESETS, backgroundPreviewStyle, fontFamilyStack, isRegionPaletteKey, type AccentKey, type BackgroundKey, type RegionPaletteKey } from '../utils/appearance'
 import { querySystemFonts, FALLBACK_FONTS } from '../utils/systemFonts'
 import { useIsDark } from '../hooks/useIsDark'
@@ -20,13 +21,30 @@ import { useUIStore, type TooltipSidePref, type TooltipStyle } from '../stores/u
 import { settingService } from '../services/settingService'
 import { aiProviderService } from '../services/aiProviderService'
 import { applyLanguage } from '../i18n'
-import { DEFAULT_DYNAMIC_NAV_ITEMS, DEFAULT_FIXED_NAV_ITEMS, SETTINGS_NAV_PATHS, isSettingsNavPath, reorderNavPaths, resolveNavItems, sanitizeNavPaths, type NavItem } from '../utils/navItems'
+import { DEFAULT_DYNAMIC_NAV_ITEMS, DEFAULT_FIXED_NAV_ITEMS, isSettingsNavPath, reorderNavPaths, resolveNavItems, sanitizeNavPaths, type NavItem } from '../utils/navItems'
 import { recoverableQueryOptions } from '../utils/queryClient'
 import type { IAppSettingsSnapshot } from '../types'
 import { Badge, Button, Input, PageContainer, Slider, Switch, Textarea, SurfaceButton, WorkbenchColumn } from '../components/ui'
 
 type Theme = 'light' | 'dark' | 'system'
 type SettingsSection = 'app' | 'appearance' | 'navigation' | 'models' | 'ai' | 'database' | 'trash' | 'workspace' | 'cost' | 'memory' | 'about'
+  | 'page-tags' | 'page-agents' | 'page-skills' | 'page-tools' | 'page-knowledge-base' | 'page-graph'
+  | 'page-tasks-background' | 'page-tasks-scheduled' | 'page-memories' | 'page-models' | 'page-foundry-local'
+  | 'page-workflows' | 'page-components'
+
+/** 功能管理组的功能页懒加载：嵌入设置右侧渲染，保留设置菜单 */
+const LazyTagsPage = lazy(() => import('./TagsPage'))
+const LazyAgentsPage = lazy(() => import('./AgentsPage'))
+const LazySkillsPage = lazy(() => import('./SkillsPage'))
+const LazyToolsPage = lazy(() => import('./ToolsPage'))
+const LazyKnowledgeBasePage = lazy(() => import('./KnowledgeBasePage'))
+const LazyGraphPage = lazy(() => import('./GraphPage'))
+const LazyTasksPage = lazy(() => import('./TasksPage'))
+const LazyMemoriesPage = lazy(() => import('./MemoriesPage'))
+const LazyModelsPage = lazy(() => import('./ModelsPage'))
+const LazyFoundryLocalPage = lazy(() => import('./FoundryLocalPage'))
+const LazyWorkflowsPage = lazy(() => import('./WorkflowsPage'))
+const LazyComponentsPage = lazy(() => import('./ComponentsPage'))
 
 const settingsSections = [
   { key: 'app', group: 'general', labelKey: 'sections.app', descKey: 'sections.appDesc', icon: Settings },
@@ -40,7 +58,20 @@ const settingsSections = [
   { key: 'trash', group: 'data', labelKey: 'sections.trash', descKey: 'sections.trashDesc', icon: Trash2 },
   { key: 'workspace', group: 'data', labelKey: 'sections.workspace', descKey: 'sections.workspaceDesc', icon: FolderGit2 },
   { key: 'about', group: 'about', labelKey: 'sections.about', descKey: 'sections.aboutDesc', icon: Info },
-] satisfies { key: SettingsSection; group: 'general' | 'ai' | 'data' | 'about'; labelKey: string; descKey: string; icon: typeof Settings; beta?: boolean }[]
+  { key: 'page-tags', group: 'pages', labelKey: 'nav:tags', icon: Tag },
+  { key: 'page-agents', group: 'pages', labelKey: 'nav:agents', icon: Bot },
+  { key: 'page-skills', group: 'pages', labelKey: 'nav:skills', icon: Zap },
+  { key: 'page-tools', group: 'pages', labelKey: 'nav:tools', icon: Wrench },
+  { key: 'page-knowledge-base', group: 'pages', labelKey: 'nav:knowledgeBase', icon: Database },
+  { key: 'page-graph', group: 'pages', labelKey: 'nav:graph', icon: Network },
+  { key: 'page-tasks-background', group: 'pages', labelKey: 'nav:tasksBackground', icon: ListTodo },
+  { key: 'page-tasks-scheduled', group: 'pages', labelKey: 'nav:tasksScheduled', icon: CalendarClock },
+  { key: 'page-memories', group: 'pages', labelKey: 'nav:memories', icon: Atom },
+  { key: 'page-models', group: 'pages', labelKey: 'nav:models', icon: Cpu },
+  { key: 'page-foundry-local', group: 'pages', labelKey: 'nav:foundryLocal', icon: Boxes, beta: true },
+  { key: 'page-workflows', group: 'pages', labelKey: 'nav:workflows', icon: GitBranch },
+  { key: 'page-components', group: 'pages', labelKey: 'nav:components', icon: LayoutGrid },
+] satisfies { key: SettingsSection; group: 'general' | 'ai' | 'data' | 'pages' | 'about'; labelKey: string; descKey?: string; icon: typeof Settings; beta?: boolean }[]
 
 /** 设置导航分组：常用在前；「关于」作为末组随滚动 */
 const SETTINGS_GROUPS = [
@@ -320,7 +351,7 @@ export default function SettingsPage() {
         selected={isActive}
         onClick={() => setActiveSection(item.key)}
         aria-current={isActive ? 'page' : undefined}
-        title={t(item.descKey)}
+        title={item.descKey ? t(item.descKey) : undefined}
         className={`flex items-center gap-2 px-2.5 py-1.5 text-[13px] font-medium ${
           isActive ? 'text-blue-600 dark:text-blue-300' : 'text-gray-600 dark:text-gray-300'
         }`}
@@ -332,30 +363,36 @@ export default function SettingsPage() {
     )
   }
 
-  /** 功能管理组：原动态区入口，点击跳转到对应页面 */
-  const renderPageLink = (item: NavItem) => {
-    const Icon = item.icon
-    return (
-      <SurfaceButton
-        key={item.path}
-        type="button"
-        variant="row"
-        onClick={() => navigate(item.path)}
-        className="flex items-center gap-2 px-2.5 py-1.5 text-[13px] font-medium text-gray-600 dark:text-gray-300"
-      >
-        <Icon size={14} className="shrink-0 text-gray-400 dark:text-gray-500" />
-        <span className="min-w-0 flex-1 truncate">{t(item.labelKey)}</span>
-        <ArrowUpRight size={12} className="shrink-0 text-gray-300 dark:text-gray-600" />
-      </SurfaceButton>
-    )
-  }
+  /** 功能管理组：原动态区入口，点击在右侧嵌入加载对应功能页 */
+  const isPageSection = activeSection.startsWith('page-')
 
   return (
     <AppLayout
       showSidebar={false}
       mainContent={
         <PageContainer variant="fill" className="settings-workspace">
-          {/* 分区内容独立滚动；不再套外层卡片，分区自己的分组卡就是表面层级 */}
+          {isPageSection ? (
+            <div key={activeSection} className="flex min-h-0 min-w-0 flex-1">
+              <EmbeddedLayoutContext.Provider value={true}>
+                <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-gray-400">{t('common:loading')}</div>}>
+                  {activeSection === 'page-tags' && <LazyTagsPage />}
+                  {activeSection === 'page-agents' && <LazyAgentsPage />}
+                  {activeSection === 'page-skills' && <LazySkillsPage />}
+                  {activeSection === 'page-tools' && <LazyToolsPage />}
+                  {activeSection === 'page-knowledge-base' && <LazyKnowledgeBasePage />}
+                  {activeSection === 'page-graph' && <LazyGraphPage />}
+                  {activeSection === 'page-tasks-background' && <LazyTasksPage mode="background" />}
+                  {activeSection === 'page-tasks-scheduled' && <LazyTasksPage mode="scheduled" />}
+                  {activeSection === 'page-memories' && <LazyMemoriesPage />}
+                  {activeSection === 'page-models' && <LazyModelsPage />}
+                  {activeSection === 'page-foundry-local' && <LazyFoundryLocalPage />}
+                  {activeSection === 'page-workflows' && <LazyWorkflowsPage />}
+                  {activeSection === 'page-components' && <LazyComponentsPage />}
+                </Suspense>
+              </EmbeddedLayoutContext.Provider>
+            </div>
+          ) : (
+          // 分区内容独立滚动；不再套外层卡片，分区自己的分组卡就是表面层级
           <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
             <div key={activeSection} className="animate-section mx-auto w-full max-w-4xl px-6 py-6 sm:px-8 sm:py-8">
               {activeSection === 'app' && <AppSettingsSection
@@ -439,6 +476,7 @@ export default function SettingsPage() {
               {activeSection === 'about' && <AboutSection appName={appName} />}
             </div>
           </div>
+          )}
         </PageContainer>
       }
     >
@@ -457,7 +495,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="space-y-0.5">
                     {group.key === 'pages'
-                      ? resolveNavItems(SETTINGS_NAV_PATHS).map(renderPageLink)
+                      ? settingsSections.filter((item) => item.group === 'pages').map(renderNavItem)
                       : settingsSections.filter((item) => item.group === group.key).map(renderNavItem)}
                   </div>
                 </div>
