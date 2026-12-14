@@ -337,9 +337,40 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
       </SlidingPill>
     )
 
-  /** 分隔线：两端淡出的软线；轨内 gap 2px 配 my 6px、轨外 gap 6px 配 my 2px，上下留白统一 8px */
-  const railDividerClass = `my-[6px] h-px shrink-0 rounded-full bg-gradient-to-r from-transparent from-10% via-gray-400/80 via-50% to-transparent to-90% dark:via-white/25 ${isListExpanded ? 'mx-2' : 'mx-auto w-10'}`
-  const railSectionDividerClass = 'my-[2px] mx-2 h-px shrink-0 rounded-full bg-gradient-to-r from-transparent from-10% via-gray-400/80 via-50% to-transparent to-90% dark:via-white/25'
+  /** 分组只用留白不画线（与骨架「无分隔线」语言一致）：轨内固定/动态间 10px，动态/项目节间 20px */
+  const railDividerClass = 'h-1.5 shrink-0'
+
+  /** 动态区内容（含「更多」）：垂直列表托进浅色 tray，垂直胶囊同轨平铺 */
+  const dynamicRailBlock = (
+    <>
+      {railExpanded
+        ? flatVisibleItems.map(renderVerticalNavButton)
+        : compactVisibleItems.map(renderVerticalNavButton)}
+
+      {!railExpanded && lastMoreItemData && renderVerticalNavButton(lastMoreItemData)}
+
+      {moreItems.length > 0 && (
+        <SurfaceButton
+          ref={moreBtnRef}
+          onClick={openMoreMenu}
+          title={t('nav:more')}
+          data-rail-item=""
+          className={
+            isListExpanded
+              ? `flex w-full shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-all ${verticalListItemClass(moreOpen)}`
+              : isListIconOnly
+                ? `flex h-10 w-12 shrink-0 items-center justify-center rounded-lg transition-all ${verticalListItemClass(moreOpen)}`
+                : `flex w-12 shrink-0 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium transition-all ${verticalNavItemClass(moreOpen)}`
+          }
+        >
+          {isListIconOnly
+            ? <Ellipsis size={18} />
+            : <ChevronDown size={isListExpanded ? 16 : 18} className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} />}
+          {!isListIconOnly && <span className="max-w-full truncate">{t('nav:more')}</span>}
+        </SurfaceButton>
+      )}
+    </>
+  )
 
   const verticalRail = (
     <nav className={`flex shrink-0 flex-col bg-[var(--region-nav-solid,var(--region-nav))] ${isListExpanded ? 'w-52' : 'w-16'}`}>
@@ -384,50 +415,28 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
         <>
           {railFixedItems.map(renderVerticalNavButton)}
 
-          {/* 与水平导航一致：固定项与动态项合轨，中间一条分隔线（动态区空时不画） */}
-          {hasDynamicRail && <div className={railDividerClass} />}
-
-          {railExpanded
-            ? flatVisibleItems.map(renderVerticalNavButton)
-            : compactVisibleItems.map(renderVerticalNavButton)}
-
-          {!railExpanded && lastMoreItemData && renderVerticalNavButton(lastMoreItemData)}
-
-          {moreItems.length > 0 && (
-            <SurfaceButton
-              ref={moreBtnRef}
-              onClick={openMoreMenu}
-              title={t('nav:more')}
-              data-rail-item=""
-              className={
-                isListExpanded
-                  ? `flex w-full shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-all ${verticalListItemClass(moreOpen)}`
-                  : isListIconOnly
-                    ? `flex h-10 w-12 shrink-0 items-center justify-center rounded-lg transition-all ${verticalListItemClass(moreOpen)}`
-                    : `flex w-12 shrink-0 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium transition-all ${verticalNavItemClass(moreOpen)}`
-              }
-            >
-              {isListIconOnly
-                ? <Ellipsis size={18} />
-                : <ChevronDown size={isListExpanded ? 16 : 18} className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} />}
-              {!isListIconOnly && <span className="max-w-full truncate">{t('nav:more')}</span>}
-            </SurfaceButton>
-          )}
+          {/* 分组不画线：垂直列表用浅色圆角底 tray 托住动态区，靠色差与固定区分组；动态区空时不托 */}
+          {hasDynamicRail && (isVerticalList ? (
+            <div className={`mt-1.5 flex w-full flex-col gap-0.5 rounded-xl bg-white/40 p-1 dark:bg-white/[0.06] ${isListIconOnly ? 'items-center' : ''}`}>
+              {dynamicRailBlock}
+            </div>
+          ) : (
+            <>
+              <div className={railDividerClass} />
+              {dynamicRailBlock}
+            </>
+          ))}
         </>
       ))}
 
       {isListExpanded ? (
-        <>
-          <div className={railSectionDividerClass} />
-          <RailProjects />
-        </>
+        <RailProjects />
       ) : <div className="flex-1" data-rail-spacer="" />}
 
       <UserMenuCard variant={isListExpanded ? 'railList' : isListIconOnly ? 'railIcon' : 'rail'} />
       </div>
     </nav>
   )
-
   if (embedded) {
     return (
       <div className="flex min-h-0 min-w-0 flex-1">

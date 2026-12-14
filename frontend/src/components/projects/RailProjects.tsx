@@ -54,7 +54,7 @@ export default function RailProjects() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col" data-rail-spacer="">
+    <div className="mx-1 mb-1 flex min-h-0 flex-1 flex-col rounded-xl bg-white/40 p-1 dark:bg-white/[0.06]" data-rail-spacer="">
       <div className="flex shrink-0 items-center gap-1.5 px-2 pb-1">
         <FolderInput size={14} className="shrink-0 text-gray-400 dark:text-gray-500" />
         <span className="min-w-0 truncate text-[12px] font-semibold text-gray-500 dark:text-gray-400">
