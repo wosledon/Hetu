@@ -340,9 +340,10 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
       </SlidingPill>
     )
 
-  /** 分组符：居中浅色发丝直线（轨宽 60%）；轨 gap 6px 减去 2px 负 margin＝上下各 4px 呼吸 */
-  const railSeparatorInnerClass = 'my-[-2px] flex shrink-0 items-center justify-center'
-  const railSeparatorOuterClass = 'my-[-2px] flex shrink-0 items-center justify-center'
+  /** 分组符：居中浅色发丝直线（轨宽 60%）。呼吸统一 4px：py-4 提供内边距，负 margin 抵消所在容器 gap
+      （列表轨 gap2 / 图标轨 gap4 / 外层轨 gap6），避免两处线一处贴边一处留白 */
+  const railSeparatorInnerClass = `${isListIconOnly ? 'my-[-4px]' : 'my-[-2px]'} flex shrink-0 items-center justify-center py-[4px]`
+  const railSeparatorOuterClass = 'my-[-6px] flex shrink-0 items-center justify-center py-[4px]'
 
   /** 动态区内容（含「更多」）：垂直列表托进浅色 tray，垂直胶囊同轨平铺 */
   const dynamicRailBlock = (
