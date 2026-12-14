@@ -133,6 +133,7 @@ internal sealed class HetuAgentFactory : IAgentFactory
         return new OpenAIClient(credential, new OpenAIClientOptions
         {
             Endpoint = new Uri(model.BaseUrl, UriKind.Absolute),
+            Transport = OpenAiToolCallKindHandler.Transport,
         });
     }
 
