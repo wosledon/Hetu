@@ -2332,7 +2332,7 @@ function AgentTextBlock({ message, onCodeAction, actions }: {
   }
   const editing = actions?.isEditing === true
   return (
-    <div className="group">
+    <div className="group px-4">
       {editing && actions ? (
         <MessageEditor
           value={actions.editingContent}
