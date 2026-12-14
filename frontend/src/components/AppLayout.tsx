@@ -118,14 +118,24 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
   )
   const dynamicNavLimit = useUIStore((state) => state.dynamicNavLimit)
   const dynamicItems = useMemo(() => resolveNavItems(dynamicNavPaths), [dynamicNavPaths])
+  /** 上限 N = N 个固定槽（按顺序截断）+ 1 个「最近从更多打开」的常驻动态槽 */
+  const fillSlots = useCallback((base: typeof dynamicItems) => {
+    if (dynamicNavLimit <= 0) return base
+    const head = base.slice(0, dynamicNavLimit)
+    const resident = lastMoreItem && dynamicItems.some((item) => item.path === lastMoreItem)
+      ? getNavItem(lastMoreItem)
+      : undefined
+    if (!resident || head.some((item) => item.path === resident.path)) return head
+    return [...head, resident]
+  }, [dynamicNavLimit, lastMoreItem, dynamicItems])
   /** 展开导轨按动态区顺序平铺；紧凑导轨/顶栏只平铺已开启项；两者都受显示上限截断 */
   const flatVisibleItems = useMemo(
-    () => (dynamicNavLimit > 0 ? dynamicItems.slice(0, dynamicNavLimit) : dynamicItems),
-    [dynamicItems, dynamicNavLimit],
+    () => fillSlots(dynamicItems),
+    [fillSlots, dynamicItems],
   )
   const compactVisibleItems = useMemo(
-    () => (dynamicNavLimit > 0 ? pinnedItems.slice(0, dynamicNavLimit) : pinnedItems),
-    [pinnedItems, dynamicNavLimit],
+    () => fillSlots(pinnedItems),
+    [fillSlots, pinnedItems],
   )
   const compactVisibleSet = useMemo(() => new Set(compactVisibleItems.map((item) => item.path)), [compactVisibleItems])
   const flatVisibleSet = useMemo(() => new Set(flatVisibleItems.map((item) => item.path)), [flatVisibleItems])
