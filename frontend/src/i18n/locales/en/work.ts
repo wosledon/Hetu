@@ -311,7 +311,7 @@ export default {
     inputPlaceholder: 'Describe the dev task; use / for templates or skills, @ to reference notes, files or agents (↑ for input history)',
     emptyConversationTitle: 'Ready to build',
     emptyLineBefore: 'In the',
-    emptyLineAfter: 'workspace of {{project}}, plant a thought — the agent tends the context and brings it to fruition',
+    emptyLineAfter: 'workspace of {{project}}, just say the word — the agent does the work and loses the hair on your behalf',
     emptyConversationSubtitle: 'Describe a development task and the agent will use your project context to complete it.',
     emptyConversationSubtitleInProject: 'Describe a development task in {{name}} and the agent will use the project context to complete it.',
     localBadge: 'Local',
