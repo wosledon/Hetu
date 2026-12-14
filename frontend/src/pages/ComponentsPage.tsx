@@ -1153,6 +1153,7 @@ export default function ComponentsPage() {
                     </div>
                     <WorkbenchColumn
                       role="secondary"
+                      resizable
                       title={t('components:layouts.secondary')}
                       count={12}
                       className="h-full"
@@ -1164,6 +1165,7 @@ export default function ComponentsPage() {
                     </WorkbenchColumn>
                     <WorkbenchColumn
                       role="list"
+                      resizable
                       title={t('components:layouts.list')}
                       count={3}
                       className="h-full"

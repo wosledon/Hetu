@@ -343,6 +343,8 @@ export default function SettingsPage() {
         <PageContainer variant="fill" className="settings-workspace">
           <WorkbenchColumn
             role="secondary"
+            resizable
+            storageKey="settings-nav"
             title={t('page.title')}
             icon={<Settings size={13} className="text-gray-400 dark:text-gray-500" />}
             toolbar={<p className="text-balance text-[10px] leading-relaxed text-gray-400 dark:text-gray-500">{t('page.subtitle')}</p>}

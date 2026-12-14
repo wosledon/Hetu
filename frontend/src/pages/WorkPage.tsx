@@ -328,6 +328,8 @@ export default function WorkPage() {
           {/* 左栏：项目树（项目下挂会话），统一工作台骨架（次级栏 256px） */}
           <WorkbenchColumn
             role="secondary"
+            resizable
+            storageKey="work-projects"
             title={t('page.projectSection')}
             icon={<FolderInput size={14} className="shrink-0 text-gray-400 dark:text-gray-500" />}
             count={projects.length}

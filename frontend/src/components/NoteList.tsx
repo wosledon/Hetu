@@ -225,6 +225,8 @@ export default function NoteList({
   return (
     <WorkbenchColumn
       role="list"
+      resizable
+      storageKey="notes-list"
       title={selectedNoteParentId
         ? t('list.titleChildren')
         : selectedTagId

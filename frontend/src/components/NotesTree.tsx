@@ -267,6 +267,8 @@ export default function NotesTree({ selectedNoteId, onSelectNote, className, emb
     <WorkbenchColumn
       role="secondary"
       embedded={embedded}
+      resizable
+      storageKey="notes-tree"
       title={t('tree.label')}
       className={className}
       toolbar={

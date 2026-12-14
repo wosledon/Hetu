@@ -504,6 +504,8 @@ export default function WikiPage() {
         {/* 项目列表：固定次级栏（不随窗口宽度隐藏），「全部文档」固定在滚动区上方 */}
         <WorkbenchColumn
           role="secondary"
+          resizable
+          storageKey="wiki-projects"
           title={t('wiki.projects')}
           count={orderedProjects.length}
           beforeBody={(
@@ -574,6 +576,8 @@ export default function WikiPage() {
         {/* Wiki 套件与页面 */}
         <WorkbenchColumn
           role="list"
+          resizable
+          storageKey="wiki-sets"
           title={t('wiki.sets')}
           count={visibleSets.length}
           toolbar={<p className="text-[10px] leading-relaxed text-gray-400">{t('wiki.setsHint')}</p>}

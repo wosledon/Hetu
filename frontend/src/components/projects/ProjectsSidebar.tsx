@@ -51,6 +51,8 @@ export default function ProjectsSidebar({
   return (
     <WorkbenchColumn
       role="secondary"
+      resizable
+      storageKey="projects-sidebar"
       title={t('page.title')}
       beforeBody={(
         <div className="shrink-0 px-2 pt-2">

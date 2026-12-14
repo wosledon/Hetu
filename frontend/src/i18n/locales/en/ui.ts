@@ -7,6 +7,7 @@ export default {
   clearAll: 'Clear',
   cancel: 'Cancel',
   confirm: 'Confirm',
+  resizeColumn: 'Resize column (arrow keys to adjust, double-click to reset)',
   folderPicker: {
     title: 'Select folder',
     thisPc: 'This PC',

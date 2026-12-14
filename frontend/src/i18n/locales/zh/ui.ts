@@ -7,6 +7,7 @@ export default {
   clearAll: '清空',
   cancel: '取消',
   confirm: '确认',
+  resizeColumn: '调整列宽（左右方向键微调，双击恢复默认）',
   folderPicker: {
     title: '选择目录',
     thisPc: '此电脑',
