@@ -5,7 +5,7 @@ export default function RailSeparator({ className = '' }: { className?: string }
   return (
     <span
       aria-hidden
-      className={`h-px w-[60%] shrink-0 rounded-full bg-gray-300/80 dark:bg-white/15 ${className}`}
+      className={`h-px w-[60%] shrink-0 rounded-full bg-gray-400/70 dark:bg-white/25 ${className}`}
     />
   )
 }
