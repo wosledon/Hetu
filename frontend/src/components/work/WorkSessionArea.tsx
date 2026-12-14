@@ -240,6 +240,8 @@ export default function WorkSessionArea({
   // 本轮流式输出：思考、正文、工具、文件、检查点、审批统一按发生顺序排列
   const [streamItems, setStreamItems] = useState<StreamItem[]>([])
   const [liveUsage, setLiveUsage] = useState<UsageView | null>(null)
+  // 首屏句文案池随机取一句（挂载时定下，避免重渲染跳字）
+  const [starterLineIdx] = useState(() => Math.floor(Math.random() * 8))
   const [pendingUser, setPendingUser] = useState<string | null>(null)
   /** 本次用户消息的发送时刻（ms）：判断乐观气泡是否已被持久化，按内容+时间双条件，避免重发相同内容时误判 */
   const [pendingUserSentAt, setPendingUserSentAt] = useState(0)
@@ -1623,6 +1625,9 @@ export default function WorkSessionArea({
     totalTokens: session.totalTokens ?? 0,
     latencyMs: 0,
   }
+  // 首屏句整句不断行分成两段
+  const starterLines = t('session.emptyLines', { project: project?.name ?? '' }).split('\n')
+  const starterAfter = starterLines[starterLineIdx % starterLines.length] ?? ''
 
   return (
     <div ref={containerRef} className="relative flex min-h-0 min-w-[min(944px,calc(100vw-160px))] flex-1 flex-col">
@@ -1869,7 +1874,7 @@ export default function WorkSessionArea({
           <div className="mx-auto mb-6 flex w-full max-w-4xl flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[15px] tracking-wide text-gray-500 sm:text-base dark:text-gray-400">
             <span>{t('session.emptyLineBefore', { project: project?.name ?? '' })}</span>
             {!sessionStarted && <WorkSessionWorkspacePicker session={session} onChanged={onSessionUpdated} variant="inline" />}
-            <span>{t('session.emptyLineAfter')}</span>
+            <span>{starterAfter}</span>
           </div>
         )}
 
