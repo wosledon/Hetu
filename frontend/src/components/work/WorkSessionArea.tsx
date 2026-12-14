@@ -241,7 +241,7 @@ export default function WorkSessionArea({
   const [streamItems, setStreamItems] = useState<StreamItem[]>([])
   const [liveUsage, setLiveUsage] = useState<UsageView | null>(null)
   // 首屏句文案池随机取一句（挂载时定下，避免重渲染跳字）
-  const [starterLineIdx] = useState(() => Math.floor(Math.random() * 8))
+  const [starterSeed] = useState(() => Math.random())
   const [pendingUser, setPendingUser] = useState<string | null>(null)
   /** 本次用户消息的发送时刻（ms）：判断乐观气泡是否已被持久化，按内容+时间双条件，避免重发相同内容时误判 */
   const [pendingUserSentAt, setPendingUserSentAt] = useState(0)
@@ -1627,7 +1627,7 @@ export default function WorkSessionArea({
   }
   // 首屏句整句不断行分成两段
   const starterLines = t('session.emptyLines', { project: project?.name ?? '' }).split('\n')
-  const starterAfter = starterLines[starterLineIdx % starterLines.length] ?? ''
+  const starterAfter = starterLines[Math.floor(starterSeed * starterLines.length)] ?? ''
 
   return (
     <div ref={containerRef} className="relative flex min-h-0 min-w-[min(944px,calc(100vw-160px))] flex-1 flex-col">
