@@ -179,6 +179,7 @@ export default {
     availableZone: 'Available features',
     availableZoneHint: 'Stored under Settings → Management by default; add to the dynamic zone to pin them to the nav',
     addToDynamic: 'Add to dynamic zone',
+    removeFromDynamic: 'Return to Settings → Management',
     moveToFixed: 'Move to fixed zone',
     moveToDynamic: 'Move to dynamic zone',
   },

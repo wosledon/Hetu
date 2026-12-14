@@ -179,6 +179,7 @@ export default {
     availableZone: '可添加的功能',
     availableZoneHint: '默认收纳在设置「功能管理」，加入动态区后可开关上导航',
     addToDynamic: '加入动态区',
+    removeFromDynamic: '收回设置「功能管理」',
     moveToFixed: '移到固定区',
     moveToDynamic: '移到动态区',
   },

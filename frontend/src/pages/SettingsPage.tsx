@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, Trash2, Monitor, Sun, Moon, ChevronDown, ChevronUp, GripVertical, RotateCcw, Menu, Columns2, PanelLeft, Coins, PanelTop, GalleryVerticalEnd, AlignLeft, Info, Brain, FolderGit2, Palette, Bot, Cpu, Database, Sparkles, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Tag, Zap, Wrench, Network, ListTodo, CalendarClock, Atom, Boxes, GitBranch, LayoutGrid, Plus } from 'lucide-react'
+import { Settings, Trash2, Monitor, Sun, Moon, ChevronDown, ChevronUp, GripVertical, RotateCcw, Menu, Columns2, PanelLeft, Coins, PanelTop, GalleryVerticalEnd, AlignLeft, Info, Brain, FolderGit2, Palette, Bot, Cpu, Database, Sparkles, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Tag, Zap, Wrench, Network, ListTodo, CalendarClock, Atom, Boxes, GitBranch, LayoutGrid, Plus, Minus } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import AppLayout from '../components/AppLayout'
@@ -21,7 +21,7 @@ import { useUIStore, type TooltipSidePref, type TooltipStyle } from '../stores/u
 import { settingService } from '../services/settingService'
 import { aiProviderService } from '../services/aiProviderService'
 import { applyLanguage } from '../i18n'
-import { DEFAULT_DYNAMIC_NAV_ITEMS, DEFAULT_FIXED_NAV_ITEMS, SETTINGS_NAV_PATHS, reorderNavPaths, resolveNavItems, sanitizeNavPaths, type NavItem } from '../utils/navItems'
+import { DEFAULT_DYNAMIC_NAV_ITEMS, DEFAULT_FIXED_NAV_ITEMS, SETTINGS_NAV_PATHS, isSettingsNavPath, reorderNavPaths, resolveNavItems, sanitizeNavPaths, type NavItem } from '../utils/navItems'
 import { recoverableQueryOptions } from '../utils/queryClient'
 import type { IAppSettingsSnapshot } from '../types'
 import { Badge, Button, IconButton, Input, PageContainer, Slider, Switch, Textarea, SurfaceButton, WorkbenchColumn } from '../components/ui'
@@ -1228,6 +1228,12 @@ function NavigationSettingsSection({
     setPinnedNavItems(pinnedSet.has(path) ? pinnedNavItems.filter((p) => p !== path) : [...pinnedNavItems, path])
   }
 
+  /** 动态区里来自设置「功能管理」的条目可收回池里（同时摘掉开关） */
+  const handleRemoveFromDynamic = (path: string) => {
+    setDynamicNavItems(dynamicNavItems.filter((p) => p !== path))
+    if (pinnedSet.has(path)) setPinnedNavItems(pinnedNavItems.filter((p) => p !== path))
+  }
+
   return (
     <div className="space-y-8">
       <div>
@@ -1390,6 +1396,7 @@ function NavigationSettingsSection({
                 onDropItem={handleDrop}
                 onToggle={handleTogglePinned}
                 onMove={handleMove}
+                onRemove={isSettingsNavPath(item.path) ? handleRemoveFromDynamic : undefined}
               />
             ))}
             {dynamicItems.length === 0 && (
@@ -1448,6 +1455,7 @@ function NavZoneRow({
   onDropItem,
   onToggle,
   onMove,
+  onRemove,
 }: {
   item: NavItem
   zone: NavZone
@@ -1461,6 +1469,7 @@ function NavZoneRow({
   onDropItem: (zone: NavZone, index: number) => void
   onToggle?: (path: string) => void
   onMove: (path: string, from: NavZone) => void
+  onRemove?: (path: string) => void
 }) {
   const { t } = useTranslation('settings')
   const Icon = item.icon
@@ -1499,6 +1508,16 @@ function NavZoneRow({
       >
         {zone === 'fixed' ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
       </SurfaceButton>
+
+      {zone === 'dynamic' && onRemove && (
+        <SurfaceButton
+          onClick={() => onRemove(item.path)}
+          title={t('navigation.removeFromDynamic')}
+          className="rounded p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-red-500 dark:hover:bg-white/[0.06] dark:hover:text-red-400"
+        >
+          <Minus size={14} />
+        </SurfaceButton>
+      )}
 
       {zone === 'dynamic' && onToggle && (
         <SurfaceButton
