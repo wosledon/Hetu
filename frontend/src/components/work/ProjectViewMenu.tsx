@@ -48,7 +48,7 @@ export default function ProjectViewMenu({ search, onSearchChange, triggerClassNa
         title={t('page.projectView')}
         aria-label={t('page.projectView')}
         aria-expanded={!!anchor}
-        className={`shrink-0 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/[0.06] dark:hover:text-gray-300 ${
+        className={`inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/[0.06] dark:hover:text-gray-300 ${
           anchor || search ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300' : ''
         } ${triggerClassName ?? ''}`}
       >
