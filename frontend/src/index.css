@@ -167,10 +167,6 @@ body {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes centeredModalEnter {
-  from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)) scale(0.975); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
 
 @keyframes toastEnter {
   from { opacity: 0; transform: translateY(-8px) scale(0.98); }
@@ -203,9 +199,6 @@ body {
   animation: modalEnter var(--motion-normal) var(--ease-enter);
 }
 
-.animate-centered-modal {
-  animation: centeredModalEnter var(--motion-normal) var(--ease-enter);
-}
 
 .animate-toast {
   animation: toastEnter var(--motion-normal) var(--ease-enter);
