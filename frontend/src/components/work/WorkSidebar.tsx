@@ -529,12 +529,8 @@ function SessionList({
                 className="min-w-0 flex-1 rounded border border-blue-300 bg-white px-1 py-0.5 text-[12px] outline-none dark:bg-gray-800"
               />
             ) : (session.title || t('sidebar.newSession'))}
-            labelClassName={running
-              ? 'font-medium text-emerald-700 dark:text-emerald-300'
-              : active ? 'text-blue-700 dark:text-blue-200' : 'text-gray-600 dark:text-gray-300'}
-            className={running
-              ? `bg-emerald-50/80 shadow-[inset_2px_0_0_#10b981] dark:bg-emerald-500/10 ${active ? 'dark:bg-emerald-500/20' : ''}`
-              : active ? 'bg-blue-100/70 shadow-[inset_2px_0_0_#3b82f6] dark:bg-blue-500/15' : ''}
+            tone={running ? 'emerald' : 'blue'}
+            labelClassName={running ? 'font-medium text-emerald-700 dark:text-emerald-300' : undefined}
             badge={running && (
               <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
                 {t('sidebar.sessionRunning')}

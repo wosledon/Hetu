@@ -85,7 +85,8 @@ export default function WorkPage() {
 
   const urlProject = searchParams.get('project')
   const urlSession = searchParams.get('session')
-  const draftParam = searchParams.get('draft') === '1'
+  // draft 带时间戳令牌：重复点「新会话」也会产生新 URL，草稿重置而非无响应
+  const draftToken = searchParams.get('draft')
   // 裸 /code 用最近会话兜底；URL 换了项目时旧会话不跟过去
   const sessionParam = urlSession ?? (urlProject ? (lastSession.projectId === urlProject ? lastSession.sessionId : null) : lastSession.sessionId) ?? null
   const projectParam = urlProject ?? lastSession.projectId ?? null
@@ -105,10 +106,10 @@ export default function WorkPage() {
   const { data: autoSessions } = useQuery({
     queryKey: ['workSessions', selectedProject?.id, ''],
     queryFn: () => workProjectService.getSessions(selectedProject!.id),
-    enabled: railProjects && (!sessionParam || sessionGone) && !draftParam && !!selectedProject,
+    enabled: railProjects && (!sessionParam || sessionGone) && !draftToken && !!selectedProject,
   })
   const draftSession = useMemo<IWorkSession | null>(() => {
-    if (!railProjects || !draftParam || !selectedProject) return null
+    if (!railProjects || !draftToken || !selectedProject) return null
     const now = new Date().toISOString()
     return {
       id: '',
@@ -125,10 +126,11 @@ export default function WorkPage() {
       createdAt: now,
       updatedAt: now,
     }
-  }, [railProjects, draftParam, selectedProject])
+  }, [railProjects, draftToken, selectedProject])
   const urlSessionData = paramSession?.id === sessionParam ? paramSession : null
   const chosenForProject = chosenSession?.projectId === selectedProject?.id ? chosenSession : null
-  const selectedSession = urlSessionData ?? chosenForProject ?? (railProjects ? (draftParam ? draftSession : (!sessionParam || sessionGone ? autoSessions?.[0] ?? null : null)) : null)
+  // 草稿优先：否则同项目旧 chosenSession / URL 会话会压住草稿，表现为「点了新会话没反应、旧会话仍选中」
+  const selectedSession = draftToken ? draftSession : (urlSessionData ?? chosenForProject ?? (railProjects ? (!sessionParam || sessionGone ? autoSessions?.[0] ?? null : null) : null))
 
   /** 同步 URL 上的 project / session，并记进 sessionStorage：刷新与「切走再回来」都回到同一处 */
   const syncSelectionToUrl = (projectId?: string, sessionId?: string) => {
@@ -189,7 +191,9 @@ export default function WorkPage() {
     })
     const params = new URLSearchParams(searchParams)
     params.set('project', project.id)
-    params.delete('draft')
+    params.delete('session')
+    if (railProjects) params.set('draft', String(Date.now()))
+    else params.delete('draft')
     setSearchParams(params, { replace: true })
   }
 
@@ -265,7 +269,7 @@ export default function WorkPage() {
         <PageContainer variant="fill">
           {/* 左栏：项目树（项目下挂会话），统一工作台骨架（次级栏 256px） */}
           <WorkSessionArea
-            key={selectedSession?.id || selectedSession?.projectId || 'no-session'}
+            key={`${selectedSession?.id || selectedSession?.projectId || 'no-session'}:${draftToken ?? ''}`}
             project={selectedProject ?? undefined}
             session={selectedSession ?? undefined}
             onSessionUpdated={handleSessionUpdated}

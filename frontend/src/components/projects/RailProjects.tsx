@@ -37,19 +37,21 @@ export default function RailProjects() {
     retry: false,
   })
   const sessionGone = !!sessionParam && paramSessionFetched && !paramSession
+  const draftToken = searchParams.get('draft')
   const { data: autoSessions } = useQuery({
     queryKey: ['workSessions', selectedProjectId, ''],
     queryFn: () => workProjectService.getSessions(selectedProjectId!),
-    enabled: (!sessionParam || sessionGone) && !!selectedProjectId,
+    enabled: (!sessionParam || sessionGone) && !draftToken && !!selectedProjectId,
   })
-  const selectedSessionId = (sessionParam && !sessionGone ? sessionParam : undefined) ?? autoSessions?.[0]?.id
+  // 草稿态不高亮任何会话行
+  const selectedSessionId = draftToken ? undefined : ((sessionParam && !sessionGone ? sessionParam : undefined) ?? autoSessions?.[0]?.id)
 
   const go = (projectId: string, sessionId?: string, draft?: boolean) => {
     writeLastSession(projectId, sessionId)
     const params = new URLSearchParams()
     params.set('project', projectId)
     if (sessionId) params.set('session', sessionId)
-    if (draft) params.set('draft', '1')
+    if (draft) params.set('draft', String(Date.now()))
     navigate(`/code?${params.toString()}`)
   }
 
