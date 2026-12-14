@@ -47,15 +47,16 @@ export default function RailProjects() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-rail-spacer="">
-      <div className="flex shrink-0 items-center gap-1 px-2 pt-2">
-        <FolderInput size={13} className="shrink-0 text-gray-400 dark:text-gray-500" />
-        <span className="min-w-0 flex-1 truncate text-[11px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">
+      <div className="flex shrink-0 items-center gap-1.5 px-2 pb-1 pt-2">
+        <FolderInput size={14} className="shrink-0 text-gray-400 dark:text-gray-500" />
+        <span className="min-w-0 truncate text-[12px] font-semibold text-gray-500 dark:text-gray-400">
           {t('page.projectSection')}
         </span>
-        <span className="shrink-0 text-[11px] text-gray-400 dark:text-gray-500">{projects.length}</span>
-        <ProjectViewMenu search={search} onSearchChange={setSearch} />
-        <IconButton label={t('page.newProject')} onClick={() => sidebarRef.current?.startCreateProject()}>
-          <Plus size={14} />
+        <span className="shrink-0 text-[11px] tabular-nums text-gray-400 dark:text-gray-500">{projects.length}</span>
+        <span className="min-w-0 flex-1" />
+        <ProjectViewMenu search={search} onSearchChange={setSearch} triggerClassName="h-6 w-6 rounded-md p-0" />
+        <IconButton size="tiny" label={t('page.newProject')} onClick={() => sidebarRef.current?.startCreateProject()}>
+          <Plus size={13} />
         </IconButton>
       </div>
       <WorkSidebar

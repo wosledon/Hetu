@@ -9,7 +9,7 @@ import type { ProjectGroupBy, ProjectSortBy } from '../../stores/uiStore'
  * 项目节的视图选择器：占住左栏标题行上原来搜索按钮的位置。
  * 一级菜单向右展开，内含搜索框；「分组方式 / 排序方式」各自再向右展开二级菜单（带当前值提示）。
  */
-export default function ProjectViewMenu({ search, onSearchChange }: { search: string; onSearchChange: (value: string) => void }) {
+export default function ProjectViewMenu({ search, onSearchChange, triggerClassName }: { search: string; onSearchChange: (value: string) => void; triggerClassName?: string }) {
   const { t } = useTranslation('work')
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null)
   const close = useCallback(() => setAnchor(null), [])
@@ -50,7 +50,7 @@ export default function ProjectViewMenu({ search, onSearchChange }: { search: st
         aria-expanded={!!anchor}
         className={`shrink-0 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/[0.06] dark:hover:text-gray-300 ${
           anchor || search ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300' : ''
-        }`}
+        } ${triggerClassName ?? ''}`}
       >
         <SlidersHorizontal size={15} />
       </SurfaceButton>
