@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/brand.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f8f9fb" />
     <title>Hetu</title>
     <script>
       // 首帧前应用主题（与 zustand persist: hetu-ui 同一存储），避免 React 挂载前白闪。
@@ -22,6 +23,11 @@
             document.documentElement.classList.add('dark');
           }
           document.documentElement.setAttribute('data-glass', 'on');
+        }
+        // 浏览器标题栏随明暗同步，避免深色主题下标题栏仍是浅色
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) {
+          themeMeta.setAttribute('content', document.documentElement.classList.contains('dark') ? '#0c0f1a' : '#f8f9fb');
         }
       })();
     </script>

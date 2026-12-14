@@ -418,6 +418,44 @@ export function applyRegionPalette(key: string, isDark: boolean): void {
   }
 }
 
+/* ─── 浏览器标题栏 ─── */
+
+type Rgba = [number, number, number, number]
+
+/** 解析 rgb()/rgba()（逗号与空格/斜杠两种写法），失败返回 null */
+function parseRgb(value: string): Rgba | null {
+  const match = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/.exec(value.trim())
+  if (!match) return null
+  return [Number(match[1]), Number(match[2]), Number(match[3]), match[4] === undefined ? 1 : Number(match[4])]
+}
+
+/** 半透明表面叠在不透明底色上，得到实际呈现的颜色 */
+function composite(top: Rgba, bottom: Rgba): Rgba {
+  const alpha = top[3]
+  return [
+    Math.round(top[0] * alpha + bottom[0] * (1 - alpha)),
+    Math.round(top[1] * alpha + bottom[1] * (1 - alpha)),
+    Math.round(top[2] * alpha + bottom[2] * (1 - alpha)),
+    1,
+  ]
+}
+
+/**
+ * 同步浏览器标题栏（theme-color）：顶栏是半透明表面，叠在画布底色上才是
+ * 标题栏应取的实际颜色，因此同时跟随明暗主题与区域配色。
+ */
+export function applyThemeColor(isDark: boolean): void {
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (!meta) return
+  const base: Rgba = isDark ? [12, 15, 26, 1] : [248, 249, 251, 1]
+  let canvas = base
+  const bodyBg = parseRgb(getComputedStyle(document.body).backgroundColor)
+  if (bodyBg && bodyBg[3] > 0) canvas = composite(bodyBg, base)
+  const nav = parseRgb(getComputedStyle(document.documentElement).getPropertyValue('--region-nav'))
+  const top = nav && nav[3] > 0 ? composite(nav, canvas) : canvas
+  meta.setAttribute('content', `rgb(${top[0]}, ${top[1]}, ${top[2]})`)
+}
+
 /* ─── 字体与缩放 ─── */
 
 export type FontFamilyKey = 'system' | 'sans' | 'serif'

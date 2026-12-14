@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useUIStore } from '../stores/uiStore';
-import { applyAccent, applyBackground, applyFontFamily, applyFontSize, applyRegionPalette, applyUiZoom } from './appearance';
+import { applyAccent, applyBackground, applyFontFamily, applyFontSize, applyRegionPalette, applyThemeColor, applyUiZoom } from './appearance';
 import { isTauri, tauriInvoke } from './tauri';
 
 export function useTheme() {
@@ -35,6 +35,8 @@ export function useTheme() {
       applyRegionPalette(regionPalette, isDark);
       // 毛玻璃（亚克力）材质开关
       root.setAttribute('data-glass', glass ? 'on' : 'off');
+      // 浏览器标题栏取顶栏叠画布后的实际颜色，随明暗与区域配色一起落地
+      applyThemeColor(isDark);
     };
 
     applyTheme();
