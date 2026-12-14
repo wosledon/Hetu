@@ -338,8 +338,8 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
     )
 
   /** 分隔线：两端淡出的软线；轨内 gap 2px 配 my 6px、轨外 gap 6px 配 my 2px，上下留白统一 8px */
-  const railDividerClass = `my-[6px] h-px shrink-0 rounded-full bg-gradient-to-r from-transparent via-gray-300/70 to-transparent dark:via-white/15 ${isListExpanded ? 'mx-2' : 'mx-auto w-10'}`
-  const railSectionDividerClass = 'my-[2px] mx-2 h-px shrink-0 rounded-full bg-gradient-to-r from-transparent via-gray-300/70 to-transparent dark:via-white/15'
+  const railDividerClass = `my-[6px] h-px shrink-0 rounded-full bg-gradient-to-r from-transparent from-10% via-gray-400/80 via-50% to-transparent to-90% dark:via-white/25 ${isListExpanded ? 'mx-2' : 'mx-auto w-10'}`
+  const railSectionDividerClass = 'my-[2px] mx-2 h-px shrink-0 rounded-full bg-gradient-to-r from-transparent from-10% via-gray-400/80 via-50% to-transparent to-90% dark:via-white/25'
 
   const verticalRail = (
     <nav className={`flex shrink-0 flex-col bg-[var(--region-nav-solid,var(--region-nav))] ${isListExpanded ? 'w-52' : 'w-16'}`}>
