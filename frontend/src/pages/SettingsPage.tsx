@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, Trash2, Monitor, Sun, Moon, ChevronDown, ChevronUp, GripVertical, RotateCcw, Menu, Columns2, PanelLeft, Coins, PanelTop, GalleryVerticalEnd, AlignLeft, Info, Brain, FolderGit2, Palette, Bot, Cpu, Database, Sparkles, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Tag, Zap, Wrench, Network, ListTodo, CalendarClock, Atom, Boxes, GitBranch, LayoutGrid, Plus, Minus } from 'lucide-react'
+import { Settings, Trash2, Monitor, Sun, Moon, ChevronDown, ChevronUp, GripVertical, RotateCcw, Menu, Columns2, PanelLeft, Coins, PanelTop, GalleryVerticalEnd, AlignLeft, Info, Brain, FolderGit2, Palette, Bot, Cpu, Database, Sparkles, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Tag, Zap, Wrench, Network, ListTodo, CalendarClock, Atom, Boxes, GitBranch, LayoutGrid, Plus, Minus, PenTool } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import AppLayout from '../components/AppLayout'
@@ -30,7 +30,7 @@ type Theme = 'light' | 'dark' | 'system'
 type SettingsSection = 'app' | 'appearance' | 'navigation' | 'models' | 'ai' | 'database' | 'trash' | 'workspace' | 'cost' | 'memory' | 'about'
   | 'page-tags' | 'page-agents' | 'page-skills' | 'page-tools' | 'page-knowledge-base' | 'page-graph'
   | 'page-tasks-background' | 'page-tasks-scheduled' | 'page-memories' | 'page-models' | 'page-foundry-local'
-  | 'page-workflows' | 'page-components'
+  | 'page-workflows' | 'page-components' | 'page-whiteboard'
 
 /** 功能管理组的功能页懒加载：嵌入设置右侧渲染，保留设置菜单 */
 const LazyTagsPage = lazy(() => import('./TagsPage'))
@@ -45,6 +45,7 @@ const LazyModelsPage = lazy(() => import('./ModelsPage'))
 const LazyFoundryLocalPage = lazy(() => import('./FoundryLocalPage'))
 const LazyWorkflowsPage = lazy(() => import('./WorkflowsPage'))
 const LazyComponentsPage = lazy(() => import('./ComponentsPage'))
+const LazyWhiteboardPage = lazy(() => import('./WhiteboardPage'))
 
 const settingsSections = [
   { key: 'app', group: 'general', labelKey: 'sections.app', descKey: 'sections.appDesc', icon: Settings },
@@ -71,6 +72,7 @@ const settingsSections = [
   { key: 'page-foundry-local', group: 'pages', labelKey: 'nav:foundryLocal', icon: Boxes, beta: true },
   { key: 'page-workflows', group: 'pages', labelKey: 'nav:workflows', icon: GitBranch },
   { key: 'page-components', group: 'pages', labelKey: 'nav:components', icon: LayoutGrid },
+  { key: 'page-whiteboard', group: 'pages', labelKey: 'nav:whiteboard', icon: PenTool },
 ] satisfies { key: SettingsSection; group: 'general' | 'ai' | 'data' | 'pages' | 'about'; labelKey: string; descKey?: string; icon: typeof Settings; beta?: boolean }[]
 
 /** 设置导航分组：常用在前；「关于」作为末组随滚动 */
@@ -388,6 +390,7 @@ export default function SettingsPage() {
                   {activeSection === 'page-foundry-local' && <LazyFoundryLocalPage />}
                   {activeSection === 'page-workflows' && <LazyWorkflowsPage />}
                   {activeSection === 'page-components' && <LazyComponentsPage />}
+                  {activeSection === 'page-whiteboard' && <LazyWhiteboardPage />}
                 </Suspense>
               </EmbeddedLayoutContext.Provider>
             </div>
