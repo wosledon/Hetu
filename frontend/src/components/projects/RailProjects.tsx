@@ -6,7 +6,7 @@ import { FolderInput, Plus } from 'lucide-react'
 import WorkSidebar, { type WorkSidebarHandle } from '../work/WorkSidebar'
 import ProjectViewMenu from '../work/ProjectViewMenu'
 import { IconButton } from '../ui'
-import { workProjectService } from '../../services/workService'
+import { workProjectService, workSessionService } from '../../services/workService'
 import { readLastSession, writeLastSession } from '../../utils/workLastSession'
 
 /**
@@ -29,12 +29,20 @@ export default function RailProjects() {
   const urlSession = searchParams.get('session')
   const selectedProjectId = urlProject ?? lastSession.projectId ?? projects[0]?.id
   const sessionParam = urlSession ?? (urlProject ? (lastSession.projectId === urlProject ? lastSession.sessionId : null) : lastSession.sessionId) ?? null
+  // 与 Code 页同源：URL 会话已删除时按无参数处理，选中态回落到最近会话
+  const { data: paramSession, isFetched: paramSessionFetched } = useQuery({
+    queryKey: ['workSession', sessionParam],
+    queryFn: () => workSessionService.getById(sessionParam!),
+    enabled: !!sessionParam,
+    retry: false,
+  })
+  const sessionGone = !!sessionParam && paramSessionFetched && !paramSession
   const { data: autoSessions } = useQuery({
     queryKey: ['workSessions', selectedProjectId, ''],
     queryFn: () => workProjectService.getSessions(selectedProjectId!),
-    enabled: !sessionParam && !!selectedProjectId,
+    enabled: (!sessionParam || sessionGone) && !!selectedProjectId,
   })
-  const selectedSessionId = sessionParam ?? autoSessions?.[0]?.id
+  const selectedSessionId = (sessionParam && !sessionGone ? sessionParam : undefined) ?? autoSessions?.[0]?.id
 
   const go = (projectId: string, sessionId?: string, draft?: boolean) => {
     writeLastSession(projectId, sessionId)
@@ -47,7 +55,7 @@ export default function RailProjects() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-rail-spacer="">
-      <div className="flex shrink-0 items-center gap-1.5 px-2 pb-1 pt-2">
+      <div className="flex shrink-0 items-center gap-1.5 px-2 pb-1">
         <FolderInput size={14} className="shrink-0 text-gray-400 dark:text-gray-500" />
         <span className="min-w-0 truncate text-[12px] font-semibold text-gray-500 dark:text-gray-400">
           {t('page.projectSection')}

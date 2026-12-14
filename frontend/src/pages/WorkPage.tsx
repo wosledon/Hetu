@@ -90,16 +90,19 @@ export default function WorkPage() {
   // URL 优先（导轨项目树靠改 URL 选择），未显式选择时默认第一个项目
   const selectedProject = projects.find((p) => p.id === projectParam) ?? preferredProject ?? projects[0] ?? null
 
-  const { data: paramSession } = useQuery({
+  const { data: paramSession, isFetched: paramSessionFetched } = useQuery({
     queryKey: ['workSession', sessionParam],
     queryFn: () => workSessionService.getById(sessionParam!),
     enabled: !!sessionParam && chosenSession?.id !== sessionParam,
+    retry: false,
   })
-  // 垂直列表无项目栏：没带会话参数时直接落到该项目最近一条会话（无会话则起草稿），内容区即对话
+  // URL 上的会话可能已在别处删除：查询落空后按「无会话参数」处理，回落到项目最近会话
+  const sessionGone = !!sessionParam && paramSessionFetched && !paramSession
+  // 垂直列表无项目栏：没带会话参数（或会话已不存在）时直接落到该项目最近一条会话，内容区即对话
   const { data: autoSessions } = useQuery({
     queryKey: ['workSessions', selectedProject?.id, ''],
     queryFn: () => workProjectService.getSessions(selectedProject!.id),
-    enabled: railProjects && !sessionParam && !draftParam && !!selectedProject,
+    enabled: railProjects && (!sessionParam || sessionGone) && !draftParam && !!selectedProject,
   })
   const draftSession = useMemo<IWorkSession | null>(() => {
     if (!railProjects || !draftParam || !selectedProject) return null
@@ -122,7 +125,7 @@ export default function WorkPage() {
   }, [railProjects, draftParam, selectedProject])
   const urlSessionData = paramSession?.id === sessionParam ? paramSession : null
   const chosenForProject = chosenSession?.projectId === selectedProject?.id ? chosenSession : null
-  const selectedSession = urlSessionData ?? chosenForProject ?? (railProjects ? (draftParam ? draftSession : autoSessions?.[0] ?? null) : null)
+  const selectedSession = urlSessionData ?? chosenForProject ?? (railProjects ? (draftParam ? draftSession : (!sessionParam || sessionGone ? autoSessions?.[0] ?? null : null)) : null)
 
   /** 同步 URL 上的 project / session，并记进 sessionStorage：刷新与「切走再回来」都回到同一处 */
   const syncSelectionToUrl = (projectId?: string, sessionId?: string) => {
