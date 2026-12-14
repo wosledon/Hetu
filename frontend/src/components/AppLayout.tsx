@@ -13,6 +13,7 @@ import SlidingPill from './SlidingPill'
 import { segmentButtonClass, segmentTextClass } from '../utils/styles'
 import { useUIStore } from '../stores/uiStore'
 import { getNavItem, resolveNavItems } from '../utils/navItems'
+import { CHAT_COMFORT_WIDTH } from '../utils/columnWidth'
 import { inboxService } from '../services/inboxService'
 import { IconButton, ResizeHandle, Tooltip, SurfaceButton } from './ui'
 import { isTauri } from '../utils/tauri'
@@ -451,7 +452,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
         <ResizeHandle
           ariaLabel={t('nav:resizeNav')}
           className="absolute inset-y-0 -right-px z-10"
-          onResize={(delta) => setRailWidth(Math.min(360, Math.max(160, railWidth + delta)))}
+          onResize={(delta) => setRailWidth(Math.max(160, Math.min(Math.min(360, window.innerWidth - CHAT_COMFORT_WIDTH), railWidth + delta)))}
           onDoubleClick={() => setRailWidth(208)}
         />
       )}

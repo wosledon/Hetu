@@ -11,7 +11,7 @@ import { workProjectService, workSessionService } from '../services/workService'
 import { onUiAction } from '../services/signalrService'
 import type { IWorkProject, IWorkSession } from '../types/work'
 import { IconButton, PageContainer, WorkbenchColumn } from '../components/ui'
-import { readStoredWidth } from '../utils/columnWidth'
+import { CHAT_COMFORT_WIDTH, readStoredWidth } from '../utils/columnWidth'
 import { useUIStore } from '../stores/uiStore'
 import { readLastSession, writeLastSession } from '../utils/workLastSession'
 
@@ -200,6 +200,13 @@ export default function WorkPage() {
   const requestInsertText = (text: string) => setInsertRequest({ text, path: undefined, nonce: Date.now() })
   const handoffToAgent = (text: string) => setAgentPromptRequest({ text, nonce: Date.now() })
 
+  const [windowW, setWindowW] = useState(() => window.innerWidth)
+  /** 导轨实际占用宽：垂直列表可变（160-360/折叠 64），垂直胶囊 64，顶栏 0 */
+  const railW = navStyle === 'verticalList' ? (navCollapsed ? 64 : railWidth) : navStyle === 'vertical' ? 64 : 0
+  const panelAvailable = useCallback(() =>
+    window.innerWidth - railW - (railProjects ? 0 : readStoredWidth('work-projects', 256, 180, 480)) - CHAT_COMFORT_WIDTH
+  , [railW, railProjects])
+
   // 拖拽调整右侧面板宽度
   const onDragStart = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
@@ -218,7 +225,7 @@ export default function WorkPage() {
       // 手柄是右侧面板左边框：鼠标左移 = 面板变宽，右移 = 变窄
       const delta = e.clientX - d.startX
       const next = d.startWidth - delta
-      setRightWidth(Math.min(MAX_RIGHT_WIDTH, Math.max(MIN_RIGHT_WIDTH, next)))
+      setRightWidth(Math.max(MIN_RIGHT_WIDTH, Math.min(Math.min(MAX_RIGHT_WIDTH, panelAvailable()), next)))
     }
     const onUp = () => {
       dragging.current = null
@@ -231,23 +238,24 @@ export default function WorkPage() {
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mouseup', onUp)
     }
-  }, [])
+  }, [panelAvailable])
 
   // 窗口过窄时：面板自动收起，宽度钳制在可用空间内，避免对话区被压没
+  /** 空间不足以同时保会话舒适宽 + 面板最小宽时：面板改浮层，不挤占会话区 */
+  const panelOverlay = !rightCollapsed && panelAvailable() < MIN_RIGHT_WIDTH
+
   useEffect(() => {
-    const CHAT_MIN_W = 320
     const clamp = () => {
-      // 导轨宽度可变（160-360/折叠 64），项目栏宽度可拖拽：都要从可用空间里扣掉，保证会话区不低于 320
-      const railW = navStyle === 'verticalList' ? (navCollapsed ? 64 : railWidth) : navStyle === 'vertical' ? 64 : 0
-      const sidebarW = railProjects ? 0 : readStoredWidth('work-projects', 256, 180, 480)
-      const available = window.innerWidth - railW - sidebarW - CHAT_MIN_W
-      setRightWidth((w) => Math.max(MIN_RIGHT_WIDTH, Math.min(w, Math.max(MIN_RIGHT_WIDTH, available))))
-      if (window.innerWidth < railW + sidebarW + CHAT_MIN_W + MIN_RIGHT_WIDTH) setRightCollapsed(true)
+      setWindowW(window.innerWidth)
+      const available = panelAvailable()
+      setRightWidth((w) => available < MIN_RIGHT_WIDTH
+        ? Math.max(MIN_RIGHT_WIDTH, Math.min(w, MAX_RIGHT_WIDTH))
+        : Math.max(MIN_RIGHT_WIDTH, Math.min(w, Math.max(MIN_RIGHT_WIDTH, available))))
     }
     clamp()
     window.addEventListener('resize', clamp)
     return () => window.removeEventListener('resize', clamp)
-  }, [railProjects, railWidth, navCollapsed, navStyle])
+  }, [panelAvailable])
 
   return (
     <AppLayout
@@ -275,14 +283,19 @@ export default function WorkPage() {
           {/* 面板收起时不常驻右侧：只在项目会话内通过会话头部按钮打开 */}
           {!rightCollapsed && (
             <>
+              {!panelOverlay && (
+                <div
+                  onMouseDown={onDragStart}
+                  className="group relative w-px shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-blue-400 dark:hover:bg-blue-500"
+                  title={t('page.dragPanelWidth')}
+                >
+                  <span className="absolute inset-y-0 -left-[3px] w-[7px]" />
+                </div>
+              )}
               <div
-                onMouseDown={onDragStart}
-                className="group relative w-px shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-blue-400 dark:hover:bg-blue-500"
-                title={t('page.dragPanelWidth')}
+                className={panelOverlay ? 'absolute bottom-0 right-0 top-0 z-30 flex flex-col bg-[var(--region-content-solid,var(--region-content))] shadow-2xl' : 'flex shrink-0 flex-col'}
+                style={{ width: rightWidth }}
               >
-                <span className="absolute inset-y-0 -left-[3px] w-[7px]" />
-              </div>
-              <div className="flex shrink-0 flex-col" style={{ width: rightWidth }}>
                 <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-gray-400">{t('common:loading')}</div>}>
                   <WorkExplorer
                     key={selectedProject?.id}
@@ -309,6 +322,7 @@ export default function WorkPage() {
             role="secondary"
             resizable
             storageKey="work-projects"
+            maxWidth={Math.max(180, windowW - railW - CHAT_COMFORT_WIDTH - (rightCollapsed || panelOverlay ? 0 : rightWidth))}
             title={t('page.projectSection')}
             icon={<FolderInput size={14} className="shrink-0 text-gray-400 dark:text-gray-500" />}
             count={projects.length}
