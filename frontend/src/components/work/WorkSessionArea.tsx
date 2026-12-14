@@ -1655,7 +1655,8 @@ export default function WorkSessionArea({
         />
       </div>
       {/* 头部：项目会话身份在左，工作区操作在右 */}
-      <div className="relative z-10 flex h-14 shrink-0 items-center gap-2.5 px-4 sm:px-5">
+      {/* z-20：内容列同为 z-10 且 DOM 在后，会盖住头栏内弹出的下拉面板 */}
+      <div className="relative z-20 flex h-14 shrink-0 items-center gap-2.5 px-4 sm:px-5">
         {isStreaming ? <RunningIndicator withLabel /> : (
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-blue-200/70 bg-gradient-to-br from-blue-50 to-indigo-100 text-blue-600 shadow-sm dark:border-blue-400/15 dark:from-blue-500/15 dark:to-indigo-500/20 dark:text-blue-300">
             <SquareTerminal size={15} />
