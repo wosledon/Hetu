@@ -12,7 +12,7 @@ export interface ResizeHandleProps extends Omit<HTMLAttributes<HTMLDivElement>, 
 
 /**
  * 纵向 resize 手柄：静止时隐形（区域间只用颜色区分），7px 命中区，指针捕获拖拽（移出窗口不丢事件），
- * 键盘左右微调；悬停/聚焦高亮。表面样式只在这里维护。
+ * 键盘左右微调；悬停/拖拽/聚焦显示居中圆角握把（不画整高直线，避免与区域圆角冲突）。表面样式只在这里维护。
  */
 export default function ResizeHandle({ onResize, step = 16, ariaLabel, className, ...rest }: ResizeHandleProps) {
   const lastX = useRef<number | null>(null)
@@ -54,12 +54,13 @@ export default function ResizeHandle({ onResize, step = 16, ariaLabel, className
       onPointerCancel={onPointerEnd}
       onKeyDown={onKeyDown}
       className={cn(
-        'group relative w-px shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-blue-400 focus-visible:bg-blue-400 focus-visible:outline-none dark:hover:bg-blue-500 dark:focus-visible:bg-blue-500',
+        'group relative w-px shrink-0 cursor-col-resize bg-transparent focus-visible:outline-none',
         className,
       )}
       {...rest}
     >
       <span className="absolute inset-y-0 -left-[3px] w-[7px]" />
+      <span className="absolute left-1/2 top-1/2 h-9 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-400 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100 group-focus-visible:opacity-100 dark:bg-blue-500" />
     </div>
   )
 }

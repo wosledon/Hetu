@@ -1146,7 +1146,7 @@ export default function ComponentsPage() {
 
                 <div className="mt-6">
                   <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">{t('components:layouts.anatomy')}</p>
-                  <div className="flex h-72 overflow-hidden rounded-xl border border-gray-200/70 bg-[var(--region-nav-solid,var(--region-nav))] dark:border-white/[0.08]">
+                  <div className="isolate flex h-72 overflow-hidden rounded-xl border border-gray-200/70 bg-[var(--region-nav-solid,var(--region-nav))] dark:border-white/[0.08]">
                     <div className="flex w-12 shrink-0 flex-col items-center gap-1.5 bg-[var(--region-nav-solid,var(--region-nav))] p-1.5">
                       <WireDot className="bg-blue-400" /><WireDot /><WireDot /><WireDot />
                       <div className="mt-auto"><WireDot /></div>
