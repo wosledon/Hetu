@@ -441,18 +441,25 @@ function composite(top: Rgba, bottom: Rgba): Rgba {
 }
 
 /**
- * 同步浏览器标题栏（theme-color）：顶栏是半透明表面，叠在画布底色上才是
- * 标题栏应取的实际颜色，因此同时跟随明暗主题与区域配色。
+ * 同步浏览器标题栏（theme-color）为菜单的实际呈现色：菜单底色半透明，
+ * 下面还垫着 AppLayout 根的亚克力材质与画布，逐层叠出来才和菜单一致，
+ * 亮色 / 暗色各取对应的一套变量。
  */
 export function applyThemeColor(isDark: boolean): void {
   const meta = document.querySelector('meta[name="theme-color"]')
   if (!meta) return
+  const root = document.documentElement
   const base: Rgba = isDark ? [12, 15, 26, 1] : [248, 249, 251, 1]
-  let canvas = base
+  let surface = base
   const bodyBg = parseRgb(getComputedStyle(document.body).backgroundColor)
-  if (bodyBg && bodyBg[3] > 0) canvas = composite(bodyBg, base)
-  const nav = parseRgb(getComputedStyle(document.documentElement).getPropertyValue('--region-nav'))
-  const top = nav && nav[3] > 0 ? composite(nav, canvas) : canvas
+  if (bodyBg && bodyBg[3] > 0) surface = composite(bodyBg, base)
+  // 材质开启时菜单垫在 --glass-track-bg 这层亚克力上；关闭时伪元素消失，只剩画布
+  if (root.getAttribute('data-glass') !== 'off') {
+    const material = parseRgb(getComputedStyle(root).getPropertyValue('--glass-track-bg'))
+    if (material && material[3] > 0) surface = composite(material, surface)
+  }
+  const nav = parseRgb(getComputedStyle(root).getPropertyValue('--region-nav'))
+  const top = nav && nav[3] > 0 ? composite(nav, surface) : surface
   meta.setAttribute('content', `rgb(${top[0]}, ${top[1]}, ${top[2]})`)
 }
 
