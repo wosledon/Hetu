@@ -203,6 +203,8 @@ function App() {
             if (Array.isArray(items)) apply(sanitizeNavPaths(items))
           } catch { /* 解析失败时保留当前值 */ }
         }
+        const limit = Number.parseInt(snapshot.dynamicNavLimit ?? '', 10)
+        if (Number.isFinite(limit)) store.setDynamicNavLimit(Math.max(0, Math.min(20, limit)))
       })
       .catch(() => { /* 后端未就绪时保留本地默认值 */ })
     return () => { alive = false }

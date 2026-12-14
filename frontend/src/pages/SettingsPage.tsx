@@ -168,6 +168,8 @@ export default function SettingsPage() {
   const setPinnedNavItems = useUIStore((state) => state.setPinnedNavItems)
   const setFixedNavItems = useUIStore((state) => state.setFixedNavItems)
   const setDynamicNavItems = useUIStore((state) => state.setDynamicNavItems)
+  const dynamicNavLimit = useUIStore((state) => state.dynamicNavLimit)
+  const setDynamicNavLimit = useUIStore((state) => state.setDynamicNavLimit)
 
   const { data: snapshot } = useQuery({
     queryKey: ['settings'],
@@ -231,7 +233,9 @@ export default function SettingsPage() {
         if (Array.isArray(items)) apply(sanitizeNavPaths(items))
       } catch { /* keep current value if parse fails */ }
     }
-  }, [snapshot, setAppName, setAssistantName, setAssistantPersona, setTheme, setAccent, setBackground, setRegionPalette, setGlass, setFontFamily, setFontSize, setUiZoom, setSecondaryMenuStyle, setNavStyle, setPinnedNavItems, setFixedNavItems, setDynamicNavItems])
+    const limit = Number.parseInt(snapshot.dynamicNavLimit ?? '', 10)
+    if (Number.isFinite(limit)) setDynamicNavLimit(Math.max(0, Math.min(20, limit)))
+  }, [snapshot, setAppName, setAssistantName, setAssistantPersona, setTheme, setAccent, setBackground, setRegionPalette, setGlass, setFontFamily, setFontSize, setUiZoom, setSecondaryMenuStyle, setNavStyle, setPinnedNavItems, setFixedNavItems, setDynamicNavItems, setDynamicNavLimit])
 
   const handleAppNameChange = (value: string) => {
     setAppName(value)
@@ -335,6 +339,13 @@ export default function SettingsPage() {
     setSetting.mutate({ key: 'DynamicNavItems', value: JSON.stringify(items) })
   }
 
+  // 动态区显示上限：立即生效，同时落库（0 表示不限）
+  const handleDynamicNavLimitChange = (value: number) => {
+    const limit = Math.max(0, Math.min(20, Number.isFinite(value) ? value : 0))
+    setDynamicNavLimit(limit)
+    setSetting.mutate({ key: 'DynamicNavLimit', value: String(limit) })
+  }
+
   /** 恢复默认分区：固定区回到内置 6 项，动态区拿回其余全部入口并全部关闭 */
   const handleResetNavZones = () => {
     handleFixedNavItemsChange(DEFAULT_FIXED_NAV_ITEMS)
@@ -436,6 +447,8 @@ export default function SettingsPage() {
                 pinnedNavItems={pinnedNavItems}
                 setFixedNavItems={handleFixedNavItemsChange}
                 setDynamicNavItems={handleDynamicNavItemsChange}
+                dynamicNavLimit={dynamicNavLimit}
+                onDynamicNavLimitChange={handleDynamicNavLimitChange}
                 setPinnedNavItems={handlePinnedNavItemsChange}
                 navStyle={navStyle}
                 secondaryMenuStyle={secondaryMenuStyle}
@@ -1146,8 +1159,10 @@ function NavigationSettingsSection({
   setPinnedNavItems,
   navStyle,
   secondaryMenuStyle,
+  dynamicNavLimit,
   onNavStyleChange,
   onMenuStyleChange,
+  onDynamicNavLimitChange,
   onResetNav,
 }: {
   fixedNavItems: string[]
@@ -1158,8 +1173,10 @@ function NavigationSettingsSection({
   setPinnedNavItems: (items: string[]) => void
   navStyle: NavStyle
   secondaryMenuStyle: SecondaryMenuStyle
+  dynamicNavLimit: number
   onNavStyleChange: (v: NavStyle) => void
   onMenuStyleChange: (v: SecondaryMenuStyle) => void
+  onDynamicNavLimitChange: (v: number) => void
   onResetNav: () => void
 }) {
   const { t } = useTranslation('settings')
@@ -1375,6 +1392,20 @@ function NavigationSettingsSection({
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('navigation.dynamicZone')}</label>
             <span className="text-[11px] text-gray-400 dark:text-gray-500">{t('navigation.dynamicZoneHint')}</span>
           </div>
+          <div className="flex items-center justify-between gap-3 px-2.5">
+            <span className="text-[13px] font-medium text-gray-600 dark:text-gray-300">{t('navigation.displayLimit')}</span>
+            <Input
+              type="number"
+              min={0}
+              max={20}
+              size="sm"
+              value={dynamicNavLimit}
+              onChange={(e) => onDynamicNavLimitChange(Number.parseInt(e.target.value, 10))}
+              aria-label={t('navigation.displayLimit')}
+              className="w-20"
+            />
+          </div>
+          <p className="px-2.5 text-xs text-gray-400 dark:text-gray-500">{t('navigation.displayLimitHint')}</p>
           <div
             onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDropTarget({ zone: 'dynamic', index: dynamicItems.length }) }}
             onDrop={(e) => { e.preventDefault(); handleDrop('dynamic', dynamicItems.length) }}

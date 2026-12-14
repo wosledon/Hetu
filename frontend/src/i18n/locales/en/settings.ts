@@ -176,6 +176,8 @@ export default {
     fixedZoneHint: 'Always shown in the navigation, cannot be toggled',
     dynamicZone: 'Dynamic zone',
     dynamicZoneHint: 'Toggle on to show in the navigation, off keeps it under "More"',
+    displayLimit: 'Display limit',
+    displayLimitHint: 'Maximum dynamic entries shown directly in the navigation; the rest go into "More"; 0 means unlimited',
     availableZone: 'Available features',
     availableZoneHint: 'Stored under Settings → Management by default; add to the dynamic zone to pin them to the nav',
     addToDynamic: 'Add to dynamic zone',

@@ -79,6 +79,8 @@ export interface IAppSettingsSnapshot {
   fixedNavItems?: string;
   /** 动态区导航项（JSON 数组，有序）；undefined 表示未配置，用前端内置默认 */
   dynamicNavItems?: string;
+  /** 动态区直接显示上限（字符串数字）；undefined/0 表示不限 */
+  dynamicNavLimit?: string;
   secondaryMenuStyle: string;
   navStyle: string;
   closeToTray: string;

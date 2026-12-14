@@ -116,18 +116,34 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
     () => resolveNavItems(dynamicNavPaths).filter((item) => pinnedSet.has(item.path)),
     [dynamicNavPaths, pinnedSet],
   )
-  const unpinnedItems = useMemo(
-    () => resolveNavItems(dynamicNavPaths).filter((item) => !pinnedSet.has(item.path)),
-    [dynamicNavPaths, pinnedSet],
+  const dynamicNavLimit = useUIStore((state) => state.dynamicNavLimit)
+  const dynamicItems = useMemo(() => resolveNavItems(dynamicNavPaths), [dynamicNavPaths])
+  /** 展开导轨按动态区顺序平铺；紧凑导轨/顶栏只平铺已开启项；两者都受显示上限截断 */
+  const flatVisibleItems = useMemo(
+    () => (dynamicNavLimit > 0 ? dynamicItems.slice(0, dynamicNavLimit) : dynamicItems),
+    [dynamicItems, dynamicNavLimit],
   )
+  const compactVisibleItems = useMemo(
+    () => (dynamicNavLimit > 0 ? pinnedItems.slice(0, dynamicNavLimit) : pinnedItems),
+    [pinnedItems, dynamicNavLimit],
+  )
+  const compactVisibleSet = useMemo(() => new Set(compactVisibleItems.map((item) => item.path)), [compactVisibleItems])
+  const flatVisibleSet = useMemo(() => new Set(flatVisibleItems.map((item) => item.path)), [flatVisibleItems])
 
   const isVertical = navStyle === 'vertical' || isVerticalList
   // 非垂直导航固定平铺：用派生值代替「在 effect 里同步 setState 复位」
   const railCompactActive = isVertical && railCompact
+  const railFlat = isVertical && !railCompactActive
+  /** 上限截断 + 未开启的入口统一收进「更多」 */
+  const moreItems = useMemo(
+    () => dynamicItems.filter((item) => !(railFlat ? flatVisibleSet : compactVisibleSet).has(item.path)),
+    [dynamicItems, railFlat, flatVisibleSet, compactVisibleSet],
+  )
 
+  // 设了显示上限时可见槽位固定为上限个：不再额外补「最近从更多打开」的胶囊，避免超出上限
   const lastMoreItemData = useMemo(
-    () => (lastMoreItem && !pinnedSet.has(lastMoreItem) ? getNavItem(lastMoreItem) ?? null : null),
-    [lastMoreItem, pinnedSet],
+    () => (dynamicNavLimit === 0 && lastMoreItem && !compactVisibleSet.has(lastMoreItem) ? getNavItem(lastMoreItem) ?? null : null),
+    [dynamicNavLimit, lastMoreItem, compactVisibleSet],
   )
 
   // 垂直胶囊：高度足够时全部平铺，高度不足时才把可配置项收进"更多"。
@@ -159,16 +175,16 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
       const itemEl = el.querySelector<HTMLElement>('[data-rail-item]')
       const itemWithGap = (itemEl?.offsetHeight ?? 52) + 2
       const lm = lastMoreItemData ? 1 : 0
-      const more = unpinnedItems.length > 0 ? 1 : 0
-      // 展开态要把「动态区全部入口」都平铺出来：用动态区总数估算增量
-      const delta = (dynamicNavPaths.length - pinnedItems.length - lm - more) * itemWithGap
+      const more = dynamicItems.length - compactVisibleItems.length > 0 ? 1 : 0
+      // 展开态要把「上限内的动态区入口」都平铺出来：用展开可见数估算增量
+      const delta = (flatVisibleItems.length - compactVisibleItems.length - lm - more) * itemWithGap
       if (el.clientHeight - content >= delta - 1) apply(false)
     }
     check()
     const observer = new ResizeObserver(check)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [isVertical, dynamicNavPaths.length, pinnedItems.length, unpinnedItems.length, lastMoreItemData])
+  }, [isVertical, dynamicItems.length, flatVisibleItems.length, compactVisibleItems.length, lastMoreItemData])
 
   const renderNavButton = (item: { path: string; labelKey: string; icon: React.ComponentType<{ size?: number }>; badgeKey?: string }) => {
     const Icon = item.icon
@@ -248,7 +264,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
     }
   }, [moreOpen, moreMenuPos])
 
-  const moreMenu = unpinnedItems.length > 0 && moreOpen && moreMenuPos && createPortal(
+  const moreMenu = moreItems.length > 0 && moreOpen && moreMenuPos && createPortal(
     <>
       <div
         className="fixed inset-0 z-[99998]"
@@ -262,7 +278,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
           left: moreMenuPos.left,
         }}
       >
-        {unpinnedItems.map((item) => {
+        {moreItems.map((item) => {
           const Icon = item.icon
           const isActive = location.pathname === item.path
           return (
@@ -354,17 +370,17 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
           {fixedItems.map(renderVerticalNavButton)}
 
           {/* 与水平导航一致：固定项与动态项合轨，中间一条分隔线 */}
-          {(railExpanded || pinnedItems.length > 0 || lastMoreItemData || unpinnedItems.length > 0) && (
+          {(railExpanded || compactVisibleItems.length > 0 || lastMoreItemData || moreItems.length > 0) && (
             <div className={railDividerClass} />
           )}
 
           {railExpanded
-            ? resolveNavItems(dynamicNavPaths).map(renderVerticalNavButton)
-            : pinnedItems.map(renderVerticalNavButton)}
+            ? flatVisibleItems.map(renderVerticalNavButton)
+            : compactVisibleItems.map(renderVerticalNavButton)}
 
           {!railExpanded && lastMoreItemData && renderVerticalNavButton(lastMoreItemData)}
 
-          {!railExpanded && unpinnedItems.length > 0 && (
+          {moreItems.length > 0 && (
             <SurfaceButton
               ref={moreBtnRef}
               onClick={openMoreMenu}
@@ -417,11 +433,11 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
           <SlidingPill value={location.pathname} trackId="top-main" className="justify-center gap-0.5" pillClassName="bg-white shadow-sm dark:bg-white/10">
           {fixedItems.map(renderNavButton)}
 
-          {pinnedItems.length > 0 && (
+          {compactVisibleItems.length > 0 && (
             <div className="mx-1 h-5 w-px bg-gray-300 dark:bg-white/10" />
           )}
 
-          {pinnedItems.map(renderNavButton)}
+          {compactVisibleItems.map(renderNavButton)}
 
           {/* Dynamic recent item from "more" menu */}
           {lastMoreItemData && (
@@ -432,7 +448,7 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
           )}
 
           {/* "更多" dropdown */}
-          {unpinnedItems.length > 0 && (
+          {moreItems.length > 0 && (
             <div className="relative">
               <SurfaceButton
                 ref={moreBtnRef}

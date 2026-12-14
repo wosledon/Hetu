@@ -176,6 +176,8 @@ export default {
     fixedZoneHint: '始终显示在导航中，不能开关',
     dynamicZone: '动态区',
     dynamicZoneHint: '打开开关显示在导航中，未开启的收在「更多」',
+    displayLimit: '显示上限',
+    displayLimitHint: '导航中最多直接显示的动态区条目数，超出部分收进「更多」；0 表示不限',
     availableZone: '可添加的功能',
     availableZoneHint: '默认收纳在设置「功能管理」，加入动态区后可开关上导航',
     addToDynamic: '加入动态区',

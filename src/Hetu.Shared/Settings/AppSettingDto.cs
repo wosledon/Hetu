@@ -60,6 +60,8 @@ public class AppSettingsSnapshotDto
     public string? FixedNavItems { get; set; }
     /// <summary>动态区导航菜单项（JSON 数组字符串，有序）：是否显示由 PinnedNavItems 决定；null 表示未配置，用内置默认</summary>
     public string? DynamicNavItems { get; set; }
+    /// <summary>动态区在导航中直接显示的最大条目数（超出收进「更多」）；null/0 表示不限</summary>
+    public string? DynamicNavLimit { get; set; }
     /// <summary>二级菜单样式：flat 或 collapsed</summary>
     public string SecondaryMenuStyle { get; set; } = "flat";
     /// <summary>主导航菜单样式：top（顶部横栏）或 vertical（左侧垂直胶囊）</summary>

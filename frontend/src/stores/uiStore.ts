@@ -59,6 +59,8 @@ interface UIState {
   dynamicNavItems: string[];
   /** 动态区中「已开启」的项（有序）：显示在导航里，未开启的收在「更多」 */
   pinnedNavItems: string[];
+  /** 动态区在导航中直接显示的最大条目数（超出收进「更多」）；0 表示不限 */
+  dynamicNavLimit: number;
   lastMoreItem: string | null;
   setAppName: (name: string) => void;
   setAssistantName: (name: string) => void;
@@ -86,6 +88,7 @@ interface UIState {
   setFixedNavItems: (items: string[]) => void;
   setDynamicNavItems: (items: string[]) => void;
   setPinnedNavItems: (items: string[]) => void;
+  setDynamicNavLimit: (limit: number) => void;
   setLastMoreItem: (path: string | null) => void;
 }
 
@@ -118,6 +121,7 @@ export const useUIStore = create<UIState>()(
       fixedNavItems: DEFAULT_FIXED_NAV_ITEMS,
       dynamicNavItems: DEFAULT_DYNAMIC_NAV_ITEMS,
       pinnedNavItems: [],
+      dynamicNavLimit: 0,
       lastMoreItem: null,
       setAppName: (name) => set({ appName: name }),
       setAssistantName: (name) => set({ assistantName: name }),
@@ -145,6 +149,7 @@ export const useUIStore = create<UIState>()(
       setFixedNavItems: (items) => set({ fixedNavItems: items }),
       setDynamicNavItems: (items) => set({ dynamicNavItems: items }),
       setPinnedNavItems: (items) => set({ pinnedNavItems: items }),
+      setDynamicNavLimit: (limit) => set({ dynamicNavLimit: limit }),
       setLastMoreItem: (path) => set({ lastMoreItem: path }),
     }),
     {
@@ -198,6 +203,7 @@ export const useUIStore = create<UIState>()(
         fixedNavItems: state.fixedNavItems,
         dynamicNavItems: state.dynamicNavItems,
         pinnedNavItems: state.pinnedNavItems,
+        dynamicNavLimit: state.dynamicNavLimit,
         glass: state.glass,
         fontFamily: state.fontFamily,
         fontSize: state.fontSize,
