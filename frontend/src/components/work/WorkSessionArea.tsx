@@ -2179,19 +2179,19 @@ function OpenWithButton({ apps, onOpen, onCopyPath }: { apps: IWorkOpenApp[]; on
 
   return (
     <div ref={containerRef} className="relative flex items-center">
-      <Button variant="ghost" tone="gray" className="rounded-l-lg border border-gray-200 p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200" onClick={() => onOpen(current.app)}
+      <Button variant="ghost" tone="gray" className="h-7 rounded-l-lg rounded-r-none border border-gray-200 px-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200" onClick={() => onOpen(current.app)}
         title={t('session.openWith', { app: current.label })}
         aria-label={t('session.openWith', { app: current.label })}>
         <AppIcon app={current.app} iconUrl={current.iconUrl} />
       </Button>
-      <IconButton variant="ghost" tone="gray" className="rounded-r-lg border border-l-0 border-gray-200 p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:border-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-300" label={t('session.pickOpenWith')} onClick={() => setMenuOpen((v) => !v)}
+      <IconButton variant="ghost" tone="gray" className="h-7 w-7 rounded-l-none rounded-r-lg border border-l-0 border-gray-200 p-0 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:border-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-300" label={t('session.pickOpenWith')} onClick={() => setMenuOpen((v) => !v)}
         title={t('session.pickOpenWith')}
         aria-label={t('session.pickOpenWith')}
         data-tooltip-owner={menuOpen ? '' : undefined}>
         <ChevronDown size={12} />
       </IconButton>
       {menuOpen && (
-        <div className={`absolute right-0 top-9 z-50 w-52 overflow-hidden p-1.5 ${POPOVER_PANEL_CLASS}`}>
+        <div className={`absolute right-0 top-8 z-50 w-52 overflow-hidden p-1.5 ${POPOVER_PANEL_CLASS}`}>
           {available.map((a) => (
             <SurfaceButton
               key={a.app}
