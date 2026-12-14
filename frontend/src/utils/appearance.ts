@@ -418,6 +418,29 @@ export function applyRegionPalette(key: string, isDark: boolean): void {
   }
 }
 
+/**
+ * 区域不透明呈现色：半透明区域色叠在（亚克力材质+画布）上的实际颜色。
+ * 骨架区域用不透明色做"纸张"，圆角切口才能露出底层衬色而不是画布白底。
+ */
+export function applyRegionSolids(isDark: boolean): void {
+  const root = document.documentElement
+  const base: Rgba = isDark ? [12, 15, 26, 1] : [248, 249, 251, 1]
+  let surface = base
+  const bodyBg = parseRgb(getComputedStyle(document.body).backgroundColor)
+  if (bodyBg && bodyBg[3] > 0) surface = composite(bodyBg, base)
+  if (root.getAttribute('data-glass') !== 'off') {
+    const material = parseRgb(getComputedStyle(root).getPropertyValue('--glass-track-bg'))
+    if (material && material[3] > 0) surface = composite(material, surface)
+  }
+  const cs = getComputedStyle(root)
+  for (const name of Object.values(REGION_VAR_MAP)) {
+    const rgba = parseRgb(cs.getPropertyValue(name))
+    if (!rgba) continue
+    const solid = composite(rgba, surface)
+    root.style.setProperty(`${name}-solid`, `rgb(${solid[0]}, ${solid[1]}, ${solid[2]})`)
+  }
+}
+
 /* ─── 浏览器标题栏 ─── */
 
 type Rgba = [number, number, number, number]

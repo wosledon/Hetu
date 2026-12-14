@@ -165,7 +165,7 @@ export default function WorkflowsPage() {
       showSidebar={false}
       mainContent={
         <PageContainer variant="fill" className="flex-col overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200/80 bg-[var(--region-content)] px-6 py-4 dark:border-white/[0.07] ">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200/80 bg-[var(--region-content-solid,var(--region-content))] px-6 py-4 dark:border-white/[0.07] ">
             <div className="flex items-center gap-2">
               <GitBranch size={20} className="text-blue-500" />
               <h1 className="text-xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">{t('page.title')}</h1>

@@ -24,7 +24,7 @@ export default function DesktopTitlebar() {
   }
 
   return (
-    <header className="desktop-titlebar flex h-9 shrink-0 select-none items-center bg-[var(--region-nav)]">
+    <header className="desktop-titlebar flex h-9 shrink-0 select-none items-center bg-[var(--region-nav-solid,var(--region-nav))]">
       <div className="flex h-full shrink-0 items-center px-2">
         {navStyle === 'verticalList' && (
           <SurfaceButton

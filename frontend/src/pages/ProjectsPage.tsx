@@ -222,7 +222,7 @@ export default function ProjectsPage() {
       <PageContainer variant="fill">
         <div className="flex min-w-0 flex-1 flex-col">
           {/* 页头 */}
-          <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-gray-200/80 bg-[var(--region-content)] px-6 py-4 dark:border-white/[0.07] ">
+          <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-gray-200/80 bg-[var(--region-content-solid,var(--region-content))] px-6 py-4 dark:border-white/[0.07] ">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-indigo-200/70 bg-indigo-50 text-indigo-600 shadow-sm dark:border-indigo-400/15 dark:bg-indigo-500/10 dark:text-indigo-300">
               <FolderInput size={20} />
             </div>

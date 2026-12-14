@@ -412,7 +412,7 @@ export default function WikiPage() {
     <AppLayout showSidebar={false} mainContent={
       <PageContainer variant="fill" className="flex-col">
         {/* 页头 */}
-        <div className="shrink-0 border-b border-gray-200/80 bg-[var(--region-content)] dark:border-white/[0.07] ">
+        <div className="shrink-0 border-b border-gray-200/80 bg-[var(--region-content-solid,var(--region-content))] dark:border-white/[0.07] ">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 sm:py-4">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-emerald-200/70 bg-emerald-50 text-emerald-600 shadow-sm dark:border-emerald-400/15 dark:bg-emerald-500/10 dark:text-emerald-300">

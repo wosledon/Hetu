@@ -416,7 +416,7 @@ export default function KanbanPage() {
       mainContent={
         <PageContainer variant="fill" className="flex-col">
           {/* Header */}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-gray-200/80 bg-[var(--region-content)] px-8 py-5 dark:border-white/[0.07] ">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-gray-200/80 bg-[var(--region-content-solid,var(--region-content))] px-8 py-5 dark:border-white/[0.07] ">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-indigo-200/70 bg-indigo-50 text-indigo-600 shadow-sm dark:border-indigo-400/15 dark:bg-indigo-500/10 dark:text-indigo-300">
                 <SquareKanban size={20} />

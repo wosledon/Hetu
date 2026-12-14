@@ -1146,8 +1146,8 @@ export default function ComponentsPage() {
 
                 <div className="mt-6">
                   <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">{t('components:layouts.anatomy')}</p>
-                  <div className="flex h-72 overflow-hidden rounded-xl border border-gray-200/70 dark:border-white/[0.08]">
-                    <div className="flex w-12 shrink-0 flex-col items-center gap-1.5 bg-[var(--region-nav)] p-1.5">
+                  <div className="flex h-72 overflow-hidden rounded-xl border border-gray-200/70 bg-[var(--region-nav-solid,var(--region-nav))] dark:border-white/[0.08]">
+                    <div className="flex w-12 shrink-0 flex-col items-center gap-1.5 bg-[var(--region-nav-solid,var(--region-nav))] p-1.5">
                       <WireDot className="bg-blue-400" /><WireDot /><WireDot /><WireDot />
                       <div className="mt-auto"><WireDot /></div>
                     </div>
@@ -1157,7 +1157,7 @@ export default function ComponentsPage() {
                       title={t('components:layouts.secondary')}
                       count={12}
                       className="h-full"
-                      bodyClassName="p-1.5 space-y-0.5"
+                      bodyClassName="p-2 space-y-0.5"
                     >
                       <TreeRow size="sm" depth={0} icon={<Folder size={12} className="text-amber-500" />} label="Workspace" />
                       <TreeRow size="sm" depth={1} selected icon={<FileText size={12} className="text-blue-500" />} label="Design system" />
@@ -1169,13 +1169,13 @@ export default function ComponentsPage() {
                       title={t('components:layouts.list')}
                       count={3}
                       className="h-full"
-                      bodyClassName="p-1.5 space-y-1"
+                      bodyClassName="p-2 space-y-1"
                     >
                       <SurfaceButton variant="row" selected className="px-2 py-1.5 text-[11px] text-gray-700 dark:text-gray-200">row · selected</SurfaceButton>
                       <SurfaceButton variant="row" className="px-2 py-1.5 text-[11px] text-gray-600 dark:text-gray-300">row</SurfaceButton>
                       <SurfaceButton variant="row" className="px-2 py-1.5 text-[11px] text-gray-600 dark:text-gray-300">row</SurfaceButton>
                     </WorkbenchColumn>
-                    <div className="relative -ml-2 flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden rounded-l-lg bg-[var(--region-content)] p-3 [box-shadow:var(--glass-shadow)]">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden rounded-l-lg bg-[var(--region-content-solid,var(--region-content))] p-3 [box-shadow:var(--glass-shadow)]">
                       <Bar className="w-1/3" /><Bar className="w-full" /><Bar className="w-2/3" />
                       <span className="mt-auto text-[10px] text-gray-400 dark:text-gray-500">{t('components:layouts.detail')}</span>
                     </div>
