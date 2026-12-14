@@ -337,8 +337,16 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
       </SlidingPill>
     )
 
-  /** 分组只用留白不画线（与骨架「无分隔线」语言一致）：轨内固定/动态间 10px，动态/项目节间 20px */
-  const railDividerClass = 'h-1.5 shrink-0'
+  /** 分组符：居中三粒圆点（不是线也不改底色），上下留白统一 8px（轨内 gap2+my6 / 轨外 gap6+my2） */
+  const railSeparatorDots = (
+    <>
+      <span className="h-[3px] w-[3px] rounded-full bg-gray-400/70 dark:bg-white/30" />
+      <span className="h-[3px] w-[3px] rounded-full bg-gray-400/70 dark:bg-white/30" />
+      <span className="h-[3px] w-[3px] rounded-full bg-gray-400/70 dark:bg-white/30" />
+    </>
+  )
+  const railSeparatorInnerClass = 'my-[6px] flex shrink-0 items-center justify-center gap-1'
+  const railSeparatorOuterClass = 'my-[2px] flex shrink-0 items-center justify-center gap-1'
 
   /** 动态区内容（含「更多」）：垂直列表托进浅色 tray，垂直胶囊同轨平铺 */
   const dynamicRailBlock = (
@@ -415,22 +423,21 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
         <>
           {railFixedItems.map(renderVerticalNavButton)}
 
-          {/* 分组不画线：垂直列表用浅色圆角底 tray 托住动态区，靠色差与固定区分组；动态区空时不托 */}
-          {hasDynamicRail && (isVerticalList ? (
-            <div className={`mt-1.5 flex w-full flex-col gap-0.5 rounded-xl bg-white/40 p-1 dark:bg-white/[0.06] ${isListIconOnly ? 'items-center' : ''}`}>
-              {dynamicRailBlock}
-            </div>
-          ) : (
+          {/* 固定/动态分组：居中三点符；动态区空时不画 */}
+          {hasDynamicRail && (
             <>
-              <div className={railDividerClass} />
+              <div className={railSeparatorInnerClass}>{railSeparatorDots}</div>
               {dynamicRailBlock}
             </>
-          ))}
+          )}
         </>
       ))}
 
       {isListExpanded ? (
-        <RailProjects />
+        <>
+          <div className={railSeparatorOuterClass}>{railSeparatorDots}</div>
+          <RailProjects />
+        </>
       ) : <div className="flex-1" data-rail-spacer="" />}
 
       <UserMenuCard variant={isListExpanded ? 'railList' : isListIconOnly ? 'railIcon' : 'rail'} />
