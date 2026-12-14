@@ -52,8 +52,8 @@ export default function WorkSessionWorkspacePicker({ session, onChanged }: { ses
       // 会话对象由 WorkPage 持有（本地 state），必须回传，否则标签还是旧工作区
       onChanged?.(res)
       // work-branches 决定「当前分支」显示：主工作区切换分支后必须重取
-      for (const key of [['work-branches', session.projectId], ['workSessions', session.projectId], ['workDirEntries', session.projectId], ['workGitStatus', session.projectId], ['workFileChanges', session.id]]) {
-        if (isDraft && (key[0] === 'workFileChanges')) continue
+      for (const key of [['work-branches', session.projectId], ['workSessions', session.projectId], ['workDirEntries', session.projectId], ['workGitStatus', session.projectId], ['workFileChanges', session.id], ['workSession', session.id]]) {
+        if (isDraft && (key[0] === 'workFileChanges' || key[0] === 'workSession')) continue
         void queryClient.invalidateQueries({ queryKey: key })
       }
     },

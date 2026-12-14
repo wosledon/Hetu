@@ -41,6 +41,8 @@ export default function WorkPage() {
   // 显式选中的会话；为空时回落到 URL 上的 session id（切走再回来 / 刷新都能回到同一处）。
   // 用派生而非 effect 回填：effect 里 setState 会多一次渲染，也容易和用户操作打架
   const [chosenSession, setChosenSession] = useState<IWorkSession | null>(null)
+  // 草稿态的工作区/分支改动只存内存：记下令牌对应的草稿覆盖，避免被派生草稿冲掉（面板选择失效）
+  const [draftOverride, setDraftOverride] = useState<{ token: string | null; session: IWorkSession } | null>(null)
   const setSelectedSession = setChosenSession
   // 跨组件联动：当前打开文件 / 打开文件请求 / 终端命令请求 / 对话上下文注入 / 编辑器插入请求
   const [activeFilePath, setActiveFilePath] = useState<string | null>(null)
@@ -130,7 +132,9 @@ export default function WorkPage() {
   const urlSessionData = paramSession?.id === sessionParam ? paramSession : null
   const chosenForProject = chosenSession?.projectId === selectedProject?.id ? chosenSession : null
   // 草稿优先：否则同项目旧 chosenSession / URL 会话会压住草稿，表现为「点了新会话没反应、旧会话仍选中」
-  const selectedSession = draftToken ? draftSession : (urlSessionData ?? chosenForProject ?? (railProjects ? (!sessionParam || sessionGone ? autoSessions?.[0] ?? null : null) : null))
+  const selectedSession = draftToken
+    ? (draftOverride && draftOverride.token === draftToken ? draftOverride.session : draftSession)
+    : (urlSessionData ?? chosenForProject ?? (railProjects ? (!sessionParam || sessionGone ? autoSessions?.[0] ?? null : null) : null))
 
   /** 同步 URL 上的 project / session，并记进 sessionStorage：刷新与「切走再回来」都回到同一处 */
   const syncSelectionToUrl = (projectId?: string, sessionId?: string) => {
@@ -157,12 +161,14 @@ export default function WorkPage() {
 
   const handleSessionUpdated = (session: IWorkSession) => {
     setSelectedSession(session)
+    setDraftOverride(session.id ? null : { token: draftToken, session })
   }
 
   const handleSessionCreated = (session: IWorkSession) => {
     queryClient.invalidateQueries({ queryKey: ['workSessions', session.projectId] })
     queryClient.invalidateQueries({ queryKey: ['workProjects'] })
     setSelectedSession(session)
+    setDraftOverride(null)
     // 草稿会话落库后补上 URL：此前 id 为空写不进去
     syncSelectionToUrl(session.projectId, session.id)
   }

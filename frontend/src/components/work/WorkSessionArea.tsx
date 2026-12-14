@@ -1884,6 +1884,11 @@ export default function WorkSessionArea({
           <div className="mx-auto mb-8 w-full max-w-4xl text-center select-none">
             <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50">{t('session.emptyConversationTitle')}</h1>
             <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{project?.name ? t('session.emptyConversationSubtitleInProject', { name: project.name }) : t('session.emptyConversationSubtitle')}</p>
+            {/* 起步引导里直接选工作区/分支：草稿首屏即可配置，不用去输入框下方找 */}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-1">
+              {!sessionStarted && <WorkSessionWorkspacePicker session={session} onChanged={onSessionUpdated} />}
+              <WorkGitSyncControl session={session} />
+            </div>
           </div>
         )}
 
@@ -2017,7 +2022,7 @@ export default function WorkSessionArea({
             </>
           }
           forehead={
-            <div className="flex items-center gap-0.5">
+            <div className="flex min-w-0 flex-1 items-center gap-0.5">
               {/* 与主对话一致的额头快捷开关：联网 / 知识库 / 推理强度 / 诊断（交互方式已并入审批档位） */}
               <ToolbarToggle active={webSearch} tone="emerald" label={t('session.webSearch')} onClick={() => setWebSearch(!webSearch)}>
                 <Globe size={13} />
@@ -2044,12 +2049,13 @@ export default function WorkSessionArea({
                   <Stethoscope size={13} />
                 </SurfaceButton>
               )}
-            </div>
-          }
-          trailing={
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
-              {!sessionStarted && <WorkSessionWorkspacePicker session={session} onChanged={onSessionUpdated} />}
-              <WorkGitSyncControl session={session} />
+              {/* 已开始会话：分支/工作树/同步状态收进额头提示条右侧；空会话在起步引导里 */}
+              {!emptyConversation && (
+                <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+                  {!sessionStarted && <WorkSessionWorkspacePicker session={session} onChanged={onSessionUpdated} />}
+                  <WorkGitSyncControl session={session} />
+                </div>
+              )}
             </div>
           }
           placeholder={t('session.inputPlaceholder')}
