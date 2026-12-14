@@ -42,12 +42,13 @@ const settingsSections = [
   { key: 'about', group: 'about', labelKey: 'sections.about', descKey: 'sections.aboutDesc', icon: Info },
 ] satisfies { key: SettingsSection; group: 'general' | 'ai' | 'data' | 'about'; labelKey: string; descKey: string; icon: typeof Settings; beta?: boolean }[]
 
-/** 设置导航分组：常用在前；「关于」固定在列脚 */
+/** 设置导航分组：常用在前；「关于」作为末组随滚动 */
 const SETTINGS_GROUPS = [
   { key: 'general', labelKey: 'groups.general' },
   { key: 'ai', labelKey: 'groups.ai' },
   { key: 'data', labelKey: 'groups.data' },
-] satisfies { key: 'general' | 'ai' | 'data'; labelKey: string }[]
+  { key: 'about', labelKey: 'groups.about' },
+] satisfies { key: 'general' | 'ai' | 'data' | 'about'; labelKey: string }[]
 
 const themeOptions = [
   { key: 'system' as Theme, labelKey: 'appearance.themeSystem', descKey: 'appearance.themeSystemDesc', icon: Monitor },
@@ -314,24 +315,18 @@ export default function SettingsPage() {
       <SurfaceButton
         key={item.key}
         type="button"
+        variant="row"
+        selected={isActive}
         onClick={() => setActiveSection(item.key)}
         aria-current={isActive ? 'page' : undefined}
-        className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-          isActive
-            ? 'bg-blue-50 text-blue-600 shadow-[inset_2px_0_0_#3b82f6] dark:bg-blue-500/10 dark:text-blue-300'
-            : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/[0.06]'
+        title={t(item.descKey)}
+        className={`flex items-center gap-2 px-2.5 py-1.5 text-[13px] font-medium ${
+          isActive ? 'text-blue-600 dark:text-blue-300' : 'text-gray-600 dark:text-gray-300'
         }`}
       >
         <Icon size={14} className={`shrink-0 ${isActive ? '' : 'text-gray-400 dark:text-gray-500'}`} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium">
-            <span className="truncate">{t(item.labelKey)}</span>
-            {item.beta && <Badge tone="amber" size="sm" uppercase>{t('sections.beta')}</Badge>}
-          </span>
-          <span className="truncate text-[11px] leading-tight text-gray-400 dark:text-gray-500">
-            {t(item.descKey)}
-          </span>
-        </span>
+        <span className="min-w-0 flex-1 truncate">{t(item.labelKey)}</span>
+        {item.beta && <Badge tone="amber" size="sm" uppercase>{t('sections.beta')}</Badge>}
       </SurfaceButton>
     )
   }
@@ -434,17 +429,11 @@ export default function SettingsPage() {
             storageKey="settings-nav"
             title={t('page.title')}
             icon={<Settings size={13} className="text-gray-400 dark:text-gray-500" />}
-            toolbar={<p className="text-balance text-[10px] leading-relaxed text-gray-400 dark:text-gray-500">{t('page.subtitle')}</p>}
-            footer={(
-              <div className="shrink-0 border-t border-gray-200/80 p-2 dark:border-white/[0.07]">
-                {settingsSections.filter((item) => item.group === 'about').map(renderNavItem)}
-              </div>
-            )}
           >
             <nav className="space-y-3 pb-1">
               {SETTINGS_GROUPS.map((group) => (
                 <div key={group.key}>
-                  <div className="px-1.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                  <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
                     {t(group.labelKey)}
                   </div>
                   <div className="space-y-0.5">
