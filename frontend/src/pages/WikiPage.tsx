@@ -57,7 +57,7 @@ export default function WikiPage() {
   const docParam = searchParams.get('doc')
   const autoGenerate = searchParams.get('generate') === '1'
 
-  const [selectedSetId, setSelectedSetId] = useState<string | null>(null)
+  const [userSelectedSetId, setUserSelectedSetId] = useState<string | null>(null)
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null)
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null)
   const [modelPickerOpen, setModelPickerOpen] = useState(false)
@@ -120,6 +120,8 @@ export default function WikiPage() {
     () => jobs.find((j) => j.status === 0 || j.status === 1) ?? null,
     [jobs],
   )
+  // 生成进行中自动跟随该任务的套件；无任务时回到用户显式选择（派生值，不用 effect 同步 state）
+  const selectedSetId = activeJob?.setId ?? userSelectedSetId
   const lastRunningJobId = useRef<string | null>(null)
 
   // 模型下拉面板定位：与 Select 一致，portal 到 body + fixed 定位。
@@ -155,9 +157,6 @@ export default function WikiPage() {
       queryClient.invalidateQueries({ queryKey: ['wiki'] })
     }
     lastRunningJobId.current = runningId
-    // 生成完成后自动跳到最新一套： selectedSetId 仅在用户显式选择时设置
-    /* eslint-disable-next-line react-hooks/set-state-in-effect */
-    if (activeJob?.setId) setSelectedSetId(activeJob.setId)
   }, [activeJob, queryClient])
 
   const orderedProjects = useMemo(
@@ -246,7 +245,7 @@ export default function WikiPage() {
   const deleteSetMutation = useMutation({
     mutationFn: (setId: string) => wikiService.deleteSet(setId),
     onSuccess: () => {
-      setSelectedSetId(null)
+      setUserSelectedSetId(null)
       setSelectedDocId(null)
       invalidateWiki()
       showToast(true, t('wiki.setDeleted'))
@@ -288,16 +287,15 @@ export default function WikiPage() {
   })
 
   // 从项目页带 generate=1 跳转进来：自动入队一次生成，并清掉 URL 参数
+  const { mutate: generateWiki } = generateMutation
   useEffect(() => {
     if (!autoGenerate || autoGenerateHandled.current || !projectParam) return
     autoGenerateHandled.current = true
     const params = new URLSearchParams(searchParams)
     params.delete('generate')
     setSearchParams(params, { replace: true })
-    generateMutation.mutate(projectParam)
-    // generateMutation 由 useMutation 保证引用稳定，无需加入依赖
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoGenerate, projectParam])
+    generateWiki(projectParam)
+  }, [autoGenerate, projectParam, searchParams, setSearchParams, generateWiki])
 
   const busy = activeJob != null && (activeJob.status === 0 || activeJob.status === 1)
   const generating = busy || generateMutation.isPending
@@ -313,7 +311,7 @@ export default function WikiPage() {
 
   /** 选中一套 Wiki；未按项目过滤时联动选中其所属项目，让页头与「生成 Wiki」指向正确项目 */
   const selectSet = (setId: string, projectId: string) => {
-    setSelectedSetId(setId)
+    setUserSelectedSetId(setId)
     setSelectedDocId(null)
     const params = new URLSearchParams(searchParams)
     params.delete('doc')

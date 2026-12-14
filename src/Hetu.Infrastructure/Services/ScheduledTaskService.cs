@@ -32,9 +32,10 @@ public class ScheduledTaskService : IScheduledTaskService
 
     public async Task<ApiResponse<List<ScheduledTaskDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var items = await _unitOfWork.ScheduledTasks.GetAllAsync(cancellationToken);
+        // 列表接口不做无界查询：按创建时间倒序在数据库侧取前 200 条（定时任务是用户手工创建的配置项，
+        // 正常远不到这个量级；上限只防御异常堆积，保持前端整表渲染的契约不变）
+        var items = await _unitOfWork.ScheduledTasks.GetPagedByDateAsync(null, t => t.CreatedAt, descending: true, skip: 0, take: 200, cancellationToken);
         var dtos = items
-            .OrderByDescending(t => t.CreatedAt)
             .Select(MapToDto)
             .ToList();
         return ApiResponse<List<ScheduledTaskDto>>.Ok(dtos);

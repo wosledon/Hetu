@@ -265,9 +265,10 @@ public static class HetuServiceCollectionExtensions
         {
             var scopeFactory = sp.GetRequiredService<IServiceScopeFactory>();
             var protector = sp.GetRequiredService<IDataProtectionProvider>().CreateProtector("Hetu.Ssh");
-            return new WorkGitService(scopeFactory, sp.GetRequiredService<ILocalizer>(), project => project.ConnectionType == "Ssh"
-                ? new SshCommandRunner(project, v => string.IsNullOrEmpty(v) ? null : System.Text.Encoding.UTF8.GetString(protector.Unprotect(Convert.FromBase64String(v))))
-                : new LocalCommandRunner(project.RootPath));
+            var localizer = sp.GetRequiredService<ILocalizer>();
+            return new WorkGitService(scopeFactory, localizer, project => project.ConnectionType == "Ssh"
+                ? new SshCommandRunner(project, v => string.IsNullOrEmpty(v) ? null : System.Text.Encoding.UTF8.GetString(protector.Unprotect(Convert.FromBase64String(v))), localizer)
+                : new LocalCommandRunner(project.RootPath, localizer));
         });
         services.AddSingleton<WorkOpenInAppService>();
     }

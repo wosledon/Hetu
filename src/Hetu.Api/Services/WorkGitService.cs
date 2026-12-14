@@ -29,8 +29,8 @@ public class WorkGitService
         _scopeFactory = scopeFactory;
         _localizer = localizer;
         _runnerFactory = runnerFactory ?? (p => p.ConnectionType == "Ssh"
-            ? new SshCommandRunner(p, _ => null)
-            : new LocalCommandRunner(p.RootPath));
+            ? new SshCommandRunner(p, _ => null, localizer)
+            : new LocalCommandRunner(p.RootPath, localizer));
     }
 
     /// <summary>解析项目命令执行器；项目不存在时返回 null。<paramref name="sessionId"/> 命中独立工作树时改用工作树目录。</summary>
@@ -53,14 +53,14 @@ public class WorkGitService
                 && !string.IsNullOrWhiteSpace(session.WorktreePath)
                 && Directory.Exists(session.WorktreePath))
             {
-                return new LocalCommandRunner(session.WorktreePath);
+                return new LocalCommandRunner(session.WorktreePath, _localizer);
             }
         }
 
         return _runnerFactory(project);
     }
 
-    private static async Task<(int ExitCode, string Output)> RunGitAsync(
+    private async Task<(int ExitCode, string Output)> RunGitAsync(
         IWorkCommandRunner runner, string arguments, string? stdin = null,
         CancellationToken cancellationToken = default, TimeSpan? timeout = null)
     {
@@ -73,7 +73,7 @@ public class WorkGitService
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return (-1, "命令超时（网络较慢时请在终端里手动执行）");
+            return (-1, _localizer.T("work.commandTimeout"));
         }
     }
 
@@ -82,7 +82,7 @@ public class WorkGitService
     /// 与 <see cref="Hetu.Core.Services.Tools.WorkRemoteFs.RunReadOnlyAsync"/> 同一策略——半死连接重连后通常立刻成功，
     /// 而一次失败就报错会让分支下拉长时间停在「读不出来」。写操作（commit/pull/push）不走这里。
     /// </summary>
-    private static async Task<WorkCommandResult> RunGitReadAsync(
+    private async Task<WorkCommandResult> RunGitReadAsync(
         IWorkCommandRunner runner, string command, CancellationToken cancellationToken)
     {
         for (var attempt = 0; ; attempt++)
@@ -99,22 +99,22 @@ public class WorkGitService
             {
                 // 我们的读取超时：链路卡住，重连一次
                 if (attempt > 0 || !runner.IsRemote)
-                    return new WorkCommandResult(-1, string.Empty, "命令超时（网络较慢时请在终端里手动执行）");
+                    return new WorkCommandResult(-1, string.Empty, _localizer.T("work.commandTimeout"));
             }
             catch (TimeoutException)
             {
                 // ssh 自身超时（链路半死）：同上
                 if (attempt > 0 || !runner.IsRemote)
-                    return new WorkCommandResult(-1, string.Empty, "ssh 命令无响应（连接可能已断开），请检查网络后重试");
+                    return new WorkCommandResult(-1, string.Empty, _localizer.T("work.sshNoResponse"));
             }
         }
     }
 
-    private static string NormalizeRelativePath(string root, string path)
+    private string NormalizeRelativePath(string root, string path)
     {
         var full = Path.GetFullPath(Path.Combine(root, path));
         if (!full.StartsWith(Path.GetFullPath(root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("路径越界");
+            throw new InvalidOperationException(_localizer.T("work.pathOutOfProject"));
         return Path.GetRelativePath(root, full).Replace('\\', '/');
     }
 
@@ -271,7 +271,7 @@ public class WorkGitService
     public async Task<WorkGitCommandResultDto> PullAsync(Guid projectId, Guid? sessionId = null, CancellationToken cancellationToken = default)
     {
         var runner = await ResolveRunnerAsync(projectId, sessionId, cancellationToken);
-        if (runner == null) return new WorkGitCommandResultDto { Success = false, Output = "项目不存在" };
+        if (runner == null) return new WorkGitCommandResultDto { Success = false, Output = _localizer.T("work.projectNotFound") };
 
         var (code, output) = await RunGitAsync(runner, "pull --ff-only", cancellationToken: cancellationToken, timeout: TimeSpan.FromMinutes(3));
         return new WorkGitCommandResultDto { Success = code == 0, Output = output.Trim() };
@@ -281,16 +281,16 @@ public class WorkGitService
     public async Task<WorkGitCommandResultDto> PushAsync(Guid projectId, Guid? sessionId = null, CancellationToken cancellationToken = default)
     {
         var runner = await ResolveRunnerAsync(projectId, sessionId, cancellationToken);
-        if (runner == null) return new WorkGitCommandResultDto { Success = false, Output = "项目不存在" };
+        if (runner == null) return new WorkGitCommandResultDto { Success = false, Output = _localizer.T("work.projectNotFound") };
 
         var (branchCode, branchOutput) = await RunGitAsync(runner, "rev-parse --abbrev-ref HEAD", cancellationToken: cancellationToken);
-        if (branchCode != 0) return new WorkGitCommandResultDto { Success = false, Output = "当前目录不是 git 仓库" };
+        if (branchCode != 0) return new WorkGitCommandResultDto { Success = false, Output = _localizer.T("work.notGitRepo") };
         var branch = branchOutput.Trim();
 
-        var (remoteCode, remoteOutput) = await RunGitAsync(runner, $"config --get branch.{branch}.remote", cancellationToken: cancellationToken);
+        var (remoteCode, remoteOutput) = await RunGitAsync(runner, $"config --get {runner.Quote($"branch.{branch}.remote")}", cancellationToken: cancellationToken);
         var hasUpstream = remoteCode == 0 && !string.IsNullOrWhiteSpace(remoteOutput);
 
-        var arguments = hasUpstream ? "push" : $"push -u origin {branch}";
+        var arguments = hasUpstream ? "push" : $"push -u origin {runner.Quote(branch)}";
         var (code, output) = await RunGitAsync(runner, arguments, cancellationToken: cancellationToken, timeout: TimeSpan.FromMinutes(3));
         return new WorkGitCommandResultDto { Success = code == 0, Output = output.Trim() };
     }
@@ -303,7 +303,7 @@ public class WorkGitService
     public async Task<WorkPrStatusDto> GetPrStatusAsync(Guid projectId, Guid? sessionId = null, CancellationToken cancellationToken = default)
     {
         var runner = await ResolveRunnerAsync(projectId, sessionId, cancellationToken);
-        return runner == null ? new WorkPrStatusDto() : await WorkPrClient.ForRunner(runner).GetStatusAsync(cancellationToken);
+        return runner == null ? new WorkPrStatusDto() : await WorkPrClient.ForRunner(runner, _localizer).GetStatusAsync(cancellationToken);
     }
 
     /// <summary>创建 PR / MR（目标分支留空用远端默认分支），成功后回传刷新后的状态</summary>
@@ -359,7 +359,7 @@ public class WorkGitService
     private async Task<WorkPrClient?> ResolvePrClientAsync(Guid projectId, Guid? sessionId, CancellationToken cancellationToken)
     {
         var runner = await ResolveRunnerAsync(projectId, sessionId, cancellationToken);
-        return runner == null ? null : WorkPrClient.ForRunner(runner);
+        return runner == null ? null : WorkPrClient.ForRunner(runner, _localizer);
     }
 
     /// <summary>状态守卫：返回非 null 表示当前不能执行 PR 操作</summary>
@@ -390,13 +390,13 @@ public class WorkGitService
 
         if (code != "??" && code != "A")
         {
-            var (headCode, headOutput) = await RunGitAsync(runner, $"show HEAD:\"{relative}\"", cancellationToken: cancellationToken);
+            var (headCode, headOutput) = await RunGitAsync(runner, $"show {runner.Quote($"HEAD:{relative}")}", cancellationToken: cancellationToken);
             if (headCode == 0) result.OldContent = headOutput;
         }
 
         if (runner.IsRemote)
         {
-            var cat = await runner.RunAsync($"cat \"{relative}\"", ct: cancellationToken);
+            var cat = await runner.RunAsync($"cat {runner.Quote(relative)}", ct: cancellationToken);
             if (cat.ExitCode == 0)
             {
                 result.IsBinary = cat.StdOut.Take(4096).Any(c => c == '\0');
@@ -419,13 +419,13 @@ public class WorkGitService
     public async Task<WorkGitCommitResultDto> CommitAsync(Guid projectId, WorkGitCommitRequest request, Guid? sessionId = null, CancellationToken cancellationToken = default)
     {
         var runner = await ResolveRunnerAsync(projectId, sessionId, cancellationToken);
-        if (runner == null) return new WorkGitCommitResultDto { Success = false, Output = "项目不存在" };
-        if (string.IsNullOrWhiteSpace(request.Message)) return new WorkGitCommitResultDto { Success = false, Output = "提交信息不能为空" };
-        if (request.Paths.Count == 0) return new WorkGitCommitResultDto { Success = false, Output = "未选择要提交的文件" };
+        if (runner == null) return new WorkGitCommitResultDto { Success = false, Output = _localizer.T("work.projectNotFound") };
+        if (string.IsNullOrWhiteSpace(request.Message)) return new WorkGitCommitResultDto { Success = false, Output = _localizer.T("work.commitMessageRequired") };
+        if (request.Paths.Count == 0) return new WorkGitCommitResultDto { Success = false, Output = _localizer.T("work.commitPathsRequired") };
 
         var normalized = request.Paths.Select(p => NormalizeRelativePath(runner.RootPath, p)).ToList();
 
-        var addArgs = "add -- " + string.Join(' ', normalized.Select(p => $"\"{p}\""));
+        var addArgs = "add -- " + string.Join(' ', normalized.Select(runner.Quote));
         var (addCode, addOutput) = await RunGitAsync(runner, addArgs, cancellationToken: cancellationToken);
         if (addCode != 0) return new WorkGitCommitResultDto { Success = false, Output = addOutput };
 

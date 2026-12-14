@@ -23,8 +23,8 @@ public class WorkFilesController : ControllerBase
         _scopeFactory = scopeFactory;
         _localizer = localizer;
         _runnerFactory = runnerFactory ?? (p => p.ConnectionType == "Ssh"
-            ? new SshCommandRunner(p, _ => null)
-            : new LocalCommandRunner(p.RootPath));
+            ? new SshCommandRunner(p, _ => null, localizer)
+            : new LocalCommandRunner(p.RootPath, localizer));
     }
 
     private static readonly HashSet<string> BinaryExts = new(StringComparer.OrdinalIgnoreCase)
@@ -375,7 +375,7 @@ public class WorkFilesController : ControllerBase
                 && !string.IsNullOrWhiteSpace(session.WorktreePath)
                 && Directory.Exists(session.WorktreePath))
             {
-                return new LocalCommandRunner(session.WorktreePath);
+                return new LocalCommandRunner(session.WorktreePath, _localizer);
             }
         }
 

@@ -17,8 +17,13 @@ public class WorkWorktreeService
     private const string SharedFolderName = ".hetu-worktrees";
 
     private readonly IAppSettingService _appSettings;
+    private readonly ILocalizer _localizer;
 
-    public WorkWorktreeService(IAppSettingService appSettings) => _appSettings = appSettings;
+    public WorkWorktreeService(IAppSettingService appSettings, ILocalizer localizer)
+    {
+        _appSettings = appSettings;
+        _localizer = localizer;
+    }
 
     /// <summary>仓库名（用作统一文件夹下的子目录名）</summary>
     public static string RepoName(string projectRoot)
@@ -72,10 +77,10 @@ public class WorkWorktreeService
     public async Task<string> ResolvePathAsync(string projectRoot, string name, CancellationToken cancellationToken = default)
         => Path.Combine(await ResolveRootAsync(projectRoot, cancellationToken), name);
 
-    private static async Task<(int ExitCode, string Output)> RunGitAsync(string directory, string arguments, CancellationToken cancellationToken)
+    private async Task<(int ExitCode, string Output)> RunGitAsync(string directory, string arguments, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(directory)) return (1, "directory-missing");
-        return await RunGitAsync(new LocalCommandRunner(directory), arguments, cancellationToken);
+        return await RunGitAsync(new LocalCommandRunner(directory, _localizer), arguments, cancellationToken);
     }
 
     /// <summary>通过执行器（本地 / SSH）执行 git；网络较慢时 60s 上限</summary>
@@ -102,7 +107,8 @@ public class WorkWorktreeService
     /// <summary>分支是否已存在（本地分支）</summary>
     public async Task<bool> BranchExistsAsync(string projectRoot, string branch, CancellationToken cancellationToken = default)
     {
-        var (code, _) = await RunGitAsync(projectRoot, $"rev-parse --verify --quiet refs/heads/{branch}", cancellationToken);
+        var runner = new LocalCommandRunner(projectRoot, _localizer);
+        var (code, _) = await RunGitAsync(runner, $"rev-parse --verify --quiet {runner.Quote($"refs/heads/{branch}")}", cancellationToken);
         return code == 0;
     }
 
@@ -123,7 +129,8 @@ public class WorkWorktreeService
             return (false, ex.Message, null);
         }
 
-        var path = worktreePath.Replace('\\', '/');
+        var runner = new LocalCommandRunner(projectRoot, _localizer);
+        var path = runner.Quote(worktreePath.Replace('\\', '/'));
         // 远程引用（origin/feature-x）：直接检出会进 detached HEAD，改为按它建本地跟踪分支
         var useRemoteBase = !string.IsNullOrWhiteSpace(baseBranch) && await IsRemoteRefAsync(projectRoot, baseBranch!, cancellationToken);
         if (useRemoteBase)
@@ -132,9 +139,9 @@ public class WorkWorktreeService
             if (!await BranchExistsAsync(projectRoot, local, cancellationToken))
             {
                 var (trackCode, trackOut) = await RunGitAsync(
-                    projectRoot, $"worktree add -b {local} \"{path}\" {baseBranch}", cancellationToken);
+                    runner, $"worktree add -b {runner.Quote(local)} {path} {runner.Quote(baseBranch!)}", cancellationToken);
                 if (trackCode == 0) return (true, null, local);
-                await RunGitAsync(projectRoot, "worktree prune", cancellationToken);
+                await RunGitAsync(runner, "worktree prune", cancellationToken);
                 TryDeleteDirectory(worktreePath);
                 return (false, FirstLine(trackOut), null);
             }
@@ -143,15 +150,15 @@ public class WorkWorktreeService
 
         if (!string.IsNullOrWhiteSpace(baseBranch))
         {
-            var (code, _) = await RunGitAsync(projectRoot, $"worktree add \"{path}\" {baseBranch}", cancellationToken);
+            var (code, _) = await RunGitAsync(runner, $"worktree add {path} {runner.Quote(baseBranch)}", cancellationToken);
             if (code == 0) return (true, null, baseBranch);
             // 直接检出失败（通常是被主工作区占用）：清掉可能的残留目录与元数据后改新建分支
-            await RunGitAsync(projectRoot, "worktree prune", cancellationToken);
+            await RunGitAsync(runner, "worktree prune", cancellationToken);
             TryDeleteDirectory(worktreePath);
         }
 
         var (newCode, newOutput) = await RunGitAsync(
-            projectRoot, $"worktree add -b {fallbackBranch} \"{path}\" {baseBranch ?? "HEAD"}", cancellationToken);
+            runner, $"worktree add -b {runner.Quote(fallbackBranch)} {path} {runner.Quote(baseBranch ?? "HEAD")}", cancellationToken);
         return newCode == 0 ? (true, null, fallbackBranch) : (false, FirstLine(newOutput), null);
     }
 
@@ -160,7 +167,7 @@ public class WorkWorktreeService
     /// <paramref name="branch"/> 可以是远程引用（origin/feature-x）：本地没有同名分支时按远程建跟踪分支。
     /// </summary>
     public Task<string?> CheckoutAsync(string projectRoot, string branch, CancellationToken cancellationToken = default)
-        => CheckoutViaRunnerAsync(new LocalCommandRunner(projectRoot), branch, cancellationToken);
+        => CheckoutViaRunnerAsync(new LocalCommandRunner(projectRoot, _localizer), branch, cancellationToken);
 
     /// <summary>
     /// 通过执行器把仓库检出到指定分支（SSH 项目同样支持）；已经是该分支时什么都不做。返回 null 表示成功。
@@ -173,7 +180,7 @@ public class WorkWorktreeService
             var local = LocalNameOf(branch);
             if (!await BranchExistsViaRunnerAsync(runner, local, cancellationToken))
             {
-                var (createCode, createOut) = await RunGitAsync(runner, $"checkout -b {local} {branch}", cancellationToken);
+                var (createCode, createOut) = await RunGitAsync(runner, $"checkout -b {runner.Quote(local)} {runner.Quote(branch)}", cancellationToken);
                 return createCode == 0 ? null : FirstLine(createOut);
             }
             branch = local;
@@ -181,7 +188,7 @@ public class WorkWorktreeService
 
         var current = await CurrentBranchViaRunnerAsync(runner, cancellationToken);
         if (string.Equals(current, branch, StringComparison.OrdinalIgnoreCase)) return null;
-        var (code, output) = await RunGitAsync(runner, $"checkout {branch}", cancellationToken);
+        var (code, output) = await RunGitAsync(runner, $"checkout {runner.Quote(branch)}", cancellationToken);
         return code == 0 ? null : FirstLine(output);
     }
 
@@ -193,7 +200,7 @@ public class WorkWorktreeService
 
     private static async Task<bool> BranchExistsViaRunnerAsync(IWorkCommandRunner runner, string branch, CancellationToken cancellationToken)
     {
-        var (code, _) = await RunGitAsync(runner, $"rev-parse --verify --quiet refs/heads/{branch}", cancellationToken);
+        var (code, _) = await RunGitAsync(runner, $"rev-parse --verify --quiet {runner.Quote($"refs/heads/{branch}")}", cancellationToken);
         return code == 0;
     }
 
@@ -241,7 +248,8 @@ public class WorkWorktreeService
     public async Task<bool> IsContainedInAsync(string directory, string branch, string target, CancellationToken cancellationToken = default)
     {
         if (string.Equals(branch, target, StringComparison.OrdinalIgnoreCase)) return true;
-        var (code, output) = await RunGitAsync(directory, $"rev-list --count {target}..{branch}", cancellationToken);
+        var runner = new LocalCommandRunner(directory, _localizer);
+        var (code, output) = await RunGitAsync(runner, $"rev-list --count {runner.Quote($"{target}..{branch}")}", cancellationToken);
         return code == 0 && int.TryParse(output.Trim(), out var count) && count == 0;
     }
 
@@ -251,7 +259,8 @@ public class WorkWorktreeService
     /// </summary>
     public async Task<bool> WasPushTargetDeletedAsync(string projectRoot, string branch, CancellationToken cancellationToken = default)
     {
-        var (remoteCode, remote) = await RunGitAsync(projectRoot, $"config --get branch.{branch}.remote", cancellationToken);
+        var runner = new LocalCommandRunner(projectRoot, _localizer);
+        var (remoteCode, remote) = await RunGitAsync(runner, $"config --get {runner.Quote($"branch.{branch}.remote")}", cancellationToken);
         if (remoteCode != 0 || string.IsNullOrWhiteSpace(remote)) return false;
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -259,7 +268,7 @@ public class WorkWorktreeService
         try
         {
             var (code, output) = await RunGitAsync(
-                projectRoot, $"ls-remote --heads {remote.Trim()} refs/heads/{branch}", cts.Token);
+                runner, $"ls-remote --heads {runner.Quote(remote.Trim())} {runner.Quote($"refs/heads/{branch}")}", cts.Token);
             return code == 0 && string.IsNullOrWhiteSpace(output);
         }
         catch (OperationCanceledException)
@@ -270,7 +279,10 @@ public class WorkWorktreeService
 
     /// <summary>删除本地分支（工作树移除后调用；失败忽略，例如分支仍被别处检出）</summary>
     public async Task DeleteBranchAsync(string projectRoot, string branch, CancellationToken cancellationToken = default)
-        => await RunGitAsync(projectRoot, $"branch -D {branch}", cancellationToken);
+    {
+        var runner = new LocalCommandRunner(projectRoot, _localizer);
+        await RunGitAsync(runner, $"branch -D {runner.Quote(branch)}", cancellationToken);
+    }
 
     /// <summary>
     /// 判断「已完成」时的参照分支：优先 origin/HEAD（远端默认分支），其次 origin/main、origin/master，
@@ -306,8 +318,9 @@ public class WorkWorktreeService
     public async Task RemoveAsync(string projectRoot, string worktreePath, CancellationToken cancellationToken = default)
     {
         if (!Directory.Exists(projectRoot)) return;
-        var path = worktreePath.Replace('\\', '/');
-        await RunGitAsync(projectRoot, $"worktree remove --force \"{path}\"", cancellationToken);
+        var runner = new LocalCommandRunner(projectRoot, _localizer);
+        var path = runner.Quote(worktreePath.Replace('\\', '/'));
+        await RunGitAsync(runner, $"worktree remove --force {path}", cancellationToken);
         await PruneAsync(projectRoot, cancellationToken);
         try
         {

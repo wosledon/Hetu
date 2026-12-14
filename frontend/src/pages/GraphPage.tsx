@@ -101,10 +101,10 @@ function useForceLayout(
   useEffect(() => {
     if (entities.length === 0) {
       positionsRef.current = []
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPositions((prev) => (prev.length === 0 ? prev : []))
       initializedRef.current = false
-      return
+      // 空图清空也走帧回调发布，与模拟的终态发布同一节奏，不在 effect 里同步 setState
+      frameRef.current = requestAnimationFrame(() => setPositions((prev) => (prev.length === 0 ? prev : [])))
+      return () => cancelAnimationFrame(frameRef.current)
     }
 
     // 当 layoutKey 变化时，重新初始化布局

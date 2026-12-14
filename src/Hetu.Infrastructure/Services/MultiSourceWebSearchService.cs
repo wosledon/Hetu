@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
 using Hetu.Core.Interfaces;
@@ -20,8 +21,9 @@ public class MultiSourceWebSearchService : IWebSearchService
     private const string BingUrl = "https://www.bing.com/search?q={0}&setlang=zh-CN&mkt=zh-CN";
     private const string BrowserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-    // 免费源都会被限流/降质：某源连续无结果后进入冷却，期间直接用下一个源，避免把配额打光
-    private static readonly Dictionary<string, DateTime> SourceCooldown = new(StringComparer.OrdinalIgnoreCase);
+    // 免费源都会被限流/降质：某源连续无结果后进入冷却，期间直接用下一个源，避免把配额打光。
+    // 多个会话可能并发搜索，冷却表必须线程安全
+    private static readonly ConcurrentDictionary<string, DateTime> SourceCooldown = new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan CooldownDuration = TimeSpan.FromMinutes(10);
 
     public MultiSourceWebSearchService(HttpClient httpClient, ILogger<MultiSourceWebSearchService> logger)

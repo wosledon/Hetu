@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Hetu.Core.Interfaces;
 using Hetu.Shared.Work;
 
 namespace Hetu.Core.Services.Work;
@@ -31,11 +32,21 @@ public class WorkPrClient
         "number,title,url,state,isDraft,baseRefName,headRefName,mergeable,mergeStateStatus,reviewDecision,additions,deletions,changedFiles";
 
     private readonly WorkPrCommandRunner _run;
+    private readonly Func<string, string> _quote;
+    private readonly ILocalizer? _localizer;
 
-    public WorkPrClient(WorkPrCommandRunner run) => _run = run;
+    public WorkPrClient(WorkPrCommandRunner run, Func<string, string>? quote = null, ILocalizer? localizer = null)
+    {
+        _run = run;
+        _quote = quote ?? (value => OperatingSystem.IsWindows()
+            ? "'" + value.Replace("'", "''") + "'"
+            : "'" + value.Replace("'", "'\\''") + "'");
+        _localizer = localizer;
+    }
 
-    /// <summary>用项目执行器构造（本地直跑 / SSH 远端），统一超时与「超时不抛异常」的语义</summary>
-    public static WorkPrClient ForRunner(IWorkCommandRunner runner) => new(async (command, stdin, timeout, ct) =>
+    /// <summary>用项目执行器构造（本地直跑 / SSH 远端），统一超时与「超时不抛异常」的语义；
+    /// 转义按执行目标 shell 选择（SSH 远端是 POSIX，与本地 OS 无关）</summary>
+    public static WorkPrClient ForRunner(IWorkCommandRunner runner, ILocalizer? localizer = null) => new(async (command, stdin, timeout, ct) =>
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(timeout ?? NetworkTimeout);
@@ -45,9 +56,9 @@ public class WorkPrClient
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return new WorkCommandResult(-1, "命令超时（网络较慢时请在终端里手动执行）", string.Empty);
+            return new WorkCommandResult(-1, localizer?.T("work.commandTimeout") ?? "命令超时（网络较慢时请在终端里手动执行）", string.Empty);
         }
-    });
+    }, runner.Quote, localizer);
 
     private async Task<(int ExitCode, string Output)> GitAsync(string arguments, CancellationToken cancellationToken = default)
     {
@@ -107,7 +118,7 @@ public class WorkPrClient
         status.BaseBranch = string.IsNullOrWhiteSpace(target) ? status.Branch : target;
 
         // 分支是否已推送到远端（没推送时远端还没有这个分支，也就谈不上 PR）
-        var (upstreamCode, upstreamOut) = await GitAsync($"config --get branch.{status.Branch}.remote", cancellationToken);
+        var (upstreamCode, upstreamOut) = await GitAsync($"config --get {_quote($"branch.{status.Branch}.remote")}", cancellationToken);
         status.BranchPushed = upstreamCode == 0 && !string.IsNullOrWhiteSpace(upstreamOut);
 
         var viewArgs = isGitLab ? "mr view --output json" : $"pr view --json {GitHubFields}";
@@ -177,12 +188,12 @@ public class WorkPrClient
         CreateWorkPrRequest request, WorkPrStatusDto? known = null, CancellationToken cancellationToken = default)
     {
         var status = known ?? await GetStatusAsync(cancellationToken);
-        var isGitLab = status.Tool == "gitlab";
+        var isGitLab = status.Tool == "glab";
         var baseBranch = string.IsNullOrWhiteSpace(request.BaseBranch) ? status.BaseBranch : request.BaseBranch!.Trim();
         var args = isGitLab
-            ? $"mr create --title {Quote(request.Title)} --target-branch {Quote(baseBranch ?? string.Empty)} --description {Quote(request.Body ?? string.Empty)} --yes"
+            ? $"mr create --title {_quote(request.Title)} --target-branch {_quote(baseBranch ?? string.Empty)} --description {_quote(request.Body ?? string.Empty)} --yes"
                 + (request.Draft ? " --draft" : string.Empty)
-            : $"pr create --title {Quote(request.Title)} --base {Quote(baseBranch ?? string.Empty)} --body-file -"
+            : $"pr create --title {_quote(request.Title)} --base {_quote(baseBranch ?? string.Empty)} --body-file -"
                 + (request.Draft ? " --draft" : string.Empty);
 
         var (code, output) = await ToolAsync($"{status.Tool} {args}", status.Tool == "gh" ? request.Body ?? string.Empty : null, cancellationToken);
@@ -198,7 +209,7 @@ public class WorkPrClient
         var action = (request.Action ?? string.Empty).Trim().ToLowerInvariant();
         var args = BuildActionArgs(status.Tool ?? string.Empty, action, request);
         if (args == null)
-            return new WorkPrCommandResultDto { Success = false, Output = $"不支持的 PR 操作：{request.Action}", Status = status };
+            return new WorkPrCommandResultDto { Success = false, Output = _localizer?.T("work.prUnknownAction", request.Action ?? string.Empty) ?? $"不支持的 PR 操作：{request.Action}", Status = status };
 
         var (code, output) = await ToolAsync($"{status.Tool} {args}", cancellationToken: cancellationToken);
         var refreshed = await GetStatusAsync(cancellationToken);
@@ -285,10 +296,10 @@ public class WorkPrClient
         const int maxBodyLength = 2000;
         var comments = new List<WorkPrCommentDto>();
 
-        var (reviewCode, reviewOutput) = await ToolAsync($"api repos/{repoSlug}/pulls/{number}/comments?per_page=100", cancellationToken: cancellationToken);
+        var (reviewCode, reviewOutput) = await ToolAsync($"api {_quote($"repos/{repoSlug}/pulls/{number}/comments?per_page=100")}", cancellationToken: cancellationToken);
         if (reviewCode == 0) comments.AddRange(ParseComments(reviewOutput, "review", maxBodyLength));
 
-        var (summaryCode, summaryOutput) = await ToolAsync($"api repos/{repoSlug}/pulls/{number}/reviews?per_page=100", cancellationToken: cancellationToken);
+        var (summaryCode, summaryOutput) = await ToolAsync($"api {_quote($"repos/{repoSlug}/pulls/{number}/reviews?per_page=100")}", cancellationToken: cancellationToken);
         if (summaryCode == 0) comments.AddRange(ParseComments(summaryOutput, "review-summary", maxBodyLength));
 
         return comments
@@ -350,12 +361,6 @@ public class WorkPrClient
         => string.IsNullOrWhiteSpace(output)
             ? null
             : output.Trim().Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim();
-
-    /// <summary>为本机 shell（PowerShell / bash）转义参数</summary>
-    public static string Quote(string value)
-        => OperatingSystem.IsWindows()
-            ? $"'{value.Replace("'", "''")}'"
-            : $"'{value.Replace("'", "'\\''")}'";
 
     /// <summary>远端地址解析出主机名（支持 https://host/... 与 git@host:owner/repo.git）</summary>
     public static string? ParseRemoteHost(string remoteUrl)

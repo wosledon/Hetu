@@ -13,11 +13,13 @@ public class RunCommandTool : IToolExecutor
     private static readonly HashSet<string> DeniedCommands = new(StringComparer.OrdinalIgnoreCase)
     {
         // 禁止执行具有破坏性的命令
-        "rm", "rmdir", "del", "erase", "format", "diskpart", "reg", "regedit",
+        "rm", "rmdir", "rd", "del", "erase", "format", "diskpart", "reg", "regedit",
         "shutdown", "reboot", "halt", "poweroff", "taskkill",
         "dd", "mkfs", "fdisk", "chmod", "chown", "wget",
         "sc", "net", "bcdedit", "icacls", "cacls", "takeown",
         "rundll32", "mshta", "wmic", "wscript", "cscript",
+        // shell 解释器本身可承载任意命令（powershell -Command / cmd /c / bash -c），一并禁止
+        "cmd", "powershell", "pwsh", "bash", "sh", "zsh", "wsl",
     };
 
     public RunCommandTool(IConfiguration configuration)
@@ -95,18 +97,23 @@ public class RunCommandTool : IToolExecutor
 
             // Extract the base command name for blacklist check
             var baseCommand = command.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
-            var fileName = Path.GetFileNameWithoutExtension(baseCommand);
 
-            // Load extra denied commands from config before checking
+            // 配置追加项并入本地副本：静态基线集合不能被并发执行写入
+            var denied = new HashSet<string>(DeniedCommands, StringComparer.OrdinalIgnoreCase);
             var extraDenied = _configuration.GetSection("Tools:RunCommand:DeniedCommands").Get<string[]>();
             if (extraDenied != null)
             {
                 foreach (var cmd in extraDenied)
-                    DeniedCommands.Add(cmd);
+                    denied.Add(cmd);
             }
 
-            if (DeniedCommands.Contains(fileName))
-                return ToolExecutionResult.Error($"禁止执行该命令: {baseCommand}。");
+            // 逐段检查 & / | 之后的命令头，否则 `dir & del x` 这类链式命令只查首 token 会绕过黑名单
+            foreach (var segment in command.Split(['&', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var head = segment.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                if (head != null && denied.Contains(Path.GetFileNameWithoutExtension(head)))
+                    return ToolExecutionResult.Error($"禁止执行该命令: {head}。");
+            }
 
             string[] args = [];
             if (root.TryGetProperty("args", out var argsProp) && argsProp.ValueKind == JsonValueKind.Array)
@@ -116,6 +123,10 @@ public class RunCommandTool : IToolExecutor
                     .Select(a => a.GetString() ?? "")
                     .ToArray();
             }
+
+            // 参数以双引号包裹拼接，内嵌引号/控制字符会突破包裹注入 shell，直接拒绝
+            if (args.Any(a => a.Contains('"') || a.Any(char.IsControl)))
+                return ToolExecutionResult.Error("参数包含不支持的引号或控制字符。");
 
             string? workingDir = null;
             if (root.TryGetProperty("workingDir", out var wdProp) && wdProp.ValueKind == JsonValueKind.String)

@@ -134,7 +134,8 @@ public class KnowledgeItemsController : ControllerBase
         var uploadsDir = Path.Combine(_env.ContentRootPath, "uploads", "knowledge");
         Directory.CreateDirectory(uploadsDir);
 
-        var fileName = $"{Guid.NewGuid()}_{file.FileName}";
+        // 只取文件名部分：multipart 文件名可携带 ..\ 段，Guid 前缀只保护首段，直接拼接会写出 uploads 目录
+        var fileName = $"{Guid.NewGuid()}_{Path.GetFileName(file.FileName)}";
         var filePath = Path.Combine(uploadsDir, fileName);
 
         await using (var stream = new FileStream(filePath, FileMode.Create))

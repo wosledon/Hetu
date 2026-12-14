@@ -160,7 +160,7 @@ export default function ChatMessageArea({ topic, onTopicUpdated, projectId }: Ch
   const [editingContent, setEditingContent] = useState('')
   const attachments = useImageAttachments()
   const [deepThinking, setDeepThinking] = useState(() => cachedSettings.deepThinking ?? false)
-  const [reasoningEffort, setReasoningEffort] = useState<string>(() => cachedSettings.reasoningEffort ?? 'medium')
+  const [effortOverride, setEffortOverride] = useState<{ modelId: string; effort: string } | null>(null)
   const [showReasoningPicker, setShowReasoningPicker] = useState(false)
   const [webSearch, setWebSearch] = useState(() => cachedSettings.webSearch ?? false)
   const [knowledgeBase, setKnowledgeBase] = useState(() => cachedSettings.knowledgeBase ?? false)
@@ -386,9 +386,8 @@ export default function ChatMessageArea({ topic, onTopicUpdated, projectId }: Ch
     if (s && !s.isStreaming && (s.streamingContent || s.streamingThinking || s.searchResults.length > 0 || s.knowledgeResults.length > 0 || s.memoryResults.length > 0 || s.toolResults.length > 0 || s.timeline.length > 0)) {
       useChatStreamStore.getState().clearAfterPersist(topicId)
     }
-    // Intentionally only react to messages list changes (post-stream refresh).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages])
+    // 消息列表变化（流式落库后的刷新）或话题切换时清掉非流式的残留预览
+  }, [messages, topicId])
 
   // 后端 saved 帧：把本轮提问与回复原地写进消息缓存并同帧撤掉预览，不再整页回读；
   // 只有缓存不存在（草稿话题首轮等）才回落到 .then 里的回读兜底。
@@ -437,11 +436,13 @@ export default function ChatMessageArea({ topic, onTopicUpdated, projectId }: Ch
   // 推理强度按模型配置推导（models.dev 导入的档位优先）
   const currentReasoningEffort = reasoningEffortDefault(currentModel)
 
-  // Sync reasoning effort from model when model changes
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setReasoningEffort(currentReasoningEffort)
-  }, [currentReasoningEffort])
+  // 推理强度跟随当前模型默认值；用户手动选择按模型记录（派生值，不用 effect 同步 state）
+  const reasoningEffort = effortOverride && effortOverride.modelId === (currentModel?.id ?? '')
+    ? effortOverride.effort
+    : currentReasoningEffort
+  const setReasoningEffort = (effort: string) => {
+    setEffortOverride({ modelId: currentModel?.id ?? '', effort })
+  }
 
   /** 拉取上下文占用（打开会话信息面板、发送完成、压缩后） */
   const refreshContextUsage = () => {

@@ -611,7 +611,8 @@ public class WorkStreamController : ControllerBase
             catch (Exception ex) { Log.Debug(ex, "[WorkStream] 代码索引刷新入队失败"); }
         }
 
-        try { await _unitOfWork.SaveChangesAsync(ct); } catch { }
+        try { await _unitOfWork.SaveChangesAsync(ct); }
+        catch (Exception ex) { Log.Warning(ex, "[WorkStream] 会话收尾落库失败（用量/消息可能丢失）"); }
 
         await writer.WriteJsonAsync(new { type = "done" });
 

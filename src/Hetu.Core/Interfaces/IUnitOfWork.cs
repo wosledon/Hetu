@@ -22,7 +22,7 @@ public interface IUnitOfWork : IAsyncDisposable
     IRepository<WorkflowRunNode> WorkflowRunNodes { get; }
     IRepository<GraphEntity> GraphEntities { get; }
     IRepository<GraphRelation> GraphRelations { get; }
-    IRepository<ShareLink> ShareLinks { get; }
+    IShareLinkRepository ShareLinks { get; }
     IRepository<TaskItem> TaskItems { get; }
     IRepository<KanbanTask> KanbanTasks { get; }
     IRepository<KanbanTaskComment> KanbanTaskComments { get; }

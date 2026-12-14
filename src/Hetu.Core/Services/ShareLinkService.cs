@@ -80,10 +80,8 @@ public class ShareLinkService : IShareLinkService
         var note = await _unitOfWork.Notes.GetByIdAsync(link.NoteId, cancellationToken);
         if (note == null || note.IsDeleted) return ApiResponse<SharedNoteDto>.Fail(_localizer.T("share.noteDeleted"));
 
-        link.ViewCount++;
-        link.UpdatedAt = DateTimeOffset.UtcNow;
-        await _unitOfWork.ShareLinks.UpdateAsync(link, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        // 原子自增：并发查看同一链接时读改写会丢计数；查看也不应改动链接的 UpdatedAt
+        await _unitOfWork.ShareLinks.IncrementViewCountAsync(link.Id, cancellationToken);
 
         return ApiResponse<SharedNoteDto>.Ok(new SharedNoteDto
         {

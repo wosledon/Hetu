@@ -19,6 +19,9 @@ public interface IWorkCommandRunner
 {
     bool IsRemote { get; }
     string RootPath { get; }
+    /// <summary>按执行目标 shell（本地 PowerShell/bash，SSH 远端 POSIX shell）转义单个参数；
+    /// 分支名、路径等用户/仓库可控值拼进命令前必须经过它，双引号不防 $() 与反引号展开</summary>
+    string Quote(string value);
     Task<WorkCommandResult> RunAsync(string command, CancellationToken ct = default);
     /// <summary><paramref name="timeout"/> 为空时用默认超时（本地 60s / SSH 默认）；网络类命令（pull/push）需显式放宽</summary>
     Task<WorkCommandResult> RunAsync(string command, string? stdin = null, CancellationToken ct = default, TimeSpan? timeout = null);
@@ -28,11 +31,20 @@ public interface IWorkCommandRunner
 public class LocalCommandRunner : IWorkCommandRunner
 {
     private readonly string _root;
+    private readonly ILocalizer? _localizer;
 
-    public LocalCommandRunner(string root) => _root = root;
+    public LocalCommandRunner(string root, ILocalizer? localizer = null)
+    {
+        _root = root;
+        _localizer = localizer;
+    }
 
     public bool IsRemote => false;
     public string RootPath => _root;
+
+    public string Quote(string value) => OperatingSystem.IsWindows()
+        ? "'" + value.Replace("'", "''") + "'"
+        : SshCommandRunner.ShellQuote(value);
 
     public Task<WorkCommandResult> RunAsync(string command, CancellationToken ct = default) => RunAsync(command, null, ct);
 
@@ -57,7 +69,7 @@ public class LocalCommandRunner : IWorkCommandRunner
         };
         if (stdin != null) psi.StandardInputEncoding = Encoding.UTF8;
         using var process = Process.Start(psi);
-        if (process == null) return new WorkCommandResult(-1, string.Empty, "无法启动进程");
+        if (process == null) return new WorkCommandResult(-1, string.Empty, _localizer?.T("work.processStartFailed") ?? "无法启动进程");
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(timeout ?? TimeSpan.FromSeconds(60));
         try
@@ -91,15 +103,20 @@ public class SshCommandRunner : IWorkCommandRunner
 {
     private readonly WorkProject _project;
     private readonly Func<string, string?> _decryptPassword;
+    private readonly ILocalizer? _localizer;
 
-    public SshCommandRunner(WorkProject project, Func<string, string?> decryptPassword)
+    public SshCommandRunner(WorkProject project, Func<string, string?> decryptPassword, ILocalizer? localizer = null)
     {
         _project = project;
         _decryptPassword = decryptPassword;
+        _localizer = localizer;
     }
 
     public bool IsRemote => true;
     public string RootPath => _project.RootPath;
+
+    /// <summary>远端一律是 POSIX shell（与本地 OS 无关），按 POSIX 规则转义</summary>
+    public string Quote(string value) => ShellQuote(value);
 
     /// <summary>单条远端命令的等待上限；正常 ls/find 都在 1s 内返回，超时即视为链路故障</summary>
     private const int SshCommandTimeoutSeconds = 60;
@@ -155,7 +172,7 @@ public class SshCommandRunner : IWorkCommandRunner
                 {
                     // 连接没建起来（网络/认证）：会话已经拿到 ssh 的真实报错，直接透出，
                     // 不再逐条重试——同样的网络再连一次只是多等一个 ConnectTimeout
-                    return new WorkCommandResult(255, string.Empty, session.LastConnectError ?? "SSH 连接不可用");
+                    return new WorkCommandResult(255, string.Empty, session.LastConnectError ?? _localizer?.T("work.sshUnavailable") ?? "SSH 连接不可用");
                 }
                 if (stdin == null || session.SupportsBase64)
                     return await session.ExecuteAsync(BuildRemoteCommand(command), stdin, ct, effective).ConfigureAwait(false);
@@ -203,7 +220,7 @@ public class SshCommandRunner : IWorkCommandRunner
         if (process == null)
         {
             if (askpass != null) { try { File.Delete(askpass); } catch { } }
-            return new WorkCommandResult(-1, string.Empty, "无法启动 ssh");
+            return new WorkCommandResult(-1, string.Empty, _localizer?.T("work.sshStartFailed") ?? "无法启动 ssh");
         }
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(timeout);
@@ -226,7 +243,7 @@ public class SshCommandRunner : IWorkCommandRunner
             // 我们的超时（不是调用方取消）：SSH 链路卡住时给个能看懂的原因，
             // 原来的 "The operation was canceled." 只会让人以为是用户点了停止
             try { process.Kill(entireProcessTree: true); } catch { }
-            throw new TimeoutException($"ssh 命令超过 {timeout.TotalSeconds:0} 秒无响应（连接可能已断开），请检查网络后重试");
+            throw new TimeoutException(_localizer?.T("work.sshTimeout", $"{timeout.TotalSeconds:0}") ?? $"ssh 命令超过 {timeout.TotalSeconds:0} 秒无响应（连接可能已断开），请检查网络后重试");
         }
         catch (OperationCanceledException)
         {
@@ -255,18 +272,20 @@ public class WorkCommandRunnerFactory : IWorkCommandRunnerFactory
 {
     private readonly IDataProtectionProvider _dataProtection;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ILocalizer _localizer;
 
-    public WorkCommandRunnerFactory(IDataProtectionProvider dataProtection, IUnitOfWork unitOfWork)
+    public WorkCommandRunnerFactory(IDataProtectionProvider dataProtection, IUnitOfWork unitOfWork, ILocalizer localizer)
     {
         _dataProtection = dataProtection;
         _unitOfWork = unitOfWork;
+        _localizer = localizer;
     }
 
     public IWorkCommandRunner Create(WorkProject project)
     {
         if (project == null) throw new ArgumentNullException(nameof(project));
         if (!string.Equals(project.ConnectionType, "Ssh", StringComparison.OrdinalIgnoreCase))
-            return new LocalCommandRunner(project.RootPath);
+            return new LocalCommandRunner(project.RootPath, _localizer);
 
         string? Decrypt(string value)
         {
@@ -282,7 +301,7 @@ public class WorkCommandRunnerFactory : IWorkCommandRunnerFactory
             }
         }
 
-        return new SshCommandRunner(project, Decrypt);
+        return new SshCommandRunner(project, Decrypt, _localizer);
     }
 
     public async Task<IWorkCommandRunner?> GetRunnerAsync(Guid projectId, CancellationToken ct = default)

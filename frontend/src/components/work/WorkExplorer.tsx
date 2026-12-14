@@ -101,10 +101,10 @@ export default function WorkExplorer({ projectId, sessionId, sessionTitle, panel
   const fullWidthFeature = (activeFeature === 'pr' || activeFeature === 'git') && tabs.length === 0
 
   /** 打开/激活一个功能标签页（文件/更改/检查点/Git/浏览器/终端） */
-  const activateFeature = (key: FeatureKind) => {
+  const activateFeature = useCallback((key: FeatureKind) => {
     setFeatureTabs((prev) => (prev.some((tab) => tab.key === key) ? prev : [...prev, { key, label: t(FEATURE_LABEL_KEYS[key]) }]))
     setActivePanel({ type: 'feature', key })
-  }
+  }, [t])
 
   // 智能体唤起面板（SignalR open_panel，外部通道）：异步应用到界面并切到对应标签，
   // browser 带 url 时让内置浏览器直接导航
@@ -118,9 +118,7 @@ export default function WorkExplorer({ projectId, sessionId, sessionTitle, panel
       if (panel === 'browser' && url) setBrowserUrl(url)
     }, 0)
     return () => clearTimeout(timer)
-    // 与 openFileRequest 等外部请求消费一致，deps 只跟请求对象
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [panelRequest, projectId])
+  }, [panelRequest, projectId, activateFeature])
 
   /** 关闭功能标签页；关闭后回到新标签页 */
   const closeFeature = (key: FeatureKind) => {
@@ -135,9 +133,9 @@ export default function WorkExplorer({ projectId, sessionId, sessionTitle, panel
   }
 
   /** 激活一个已打开的文档标签页 */
-  const openDoc = (key: string) => {
+  const openDoc = useCallback((key: string) => {
     setActivePanel({ type: 'doc', key })
-  }
+  }, [])
   const [searchQuery, setSearchQuery] = useState('')
   const [searchMode, setSearchMode] = useState<'text' | 'semantic'>('text')
   const [restoreMessage, setRestoreMessage] = useState('')
@@ -149,13 +147,25 @@ export default function WorkExplorer({ projectId, sessionId, sessionTitle, panel
   const listDragging = useRef<{ startX: number; startWidth: number } | null>(null)
   const [tabMenu, setTabMenu] = useState<{ x: number; y: number; kind: 'feature' | 'doc'; key: string; label: string } | null>(null)
 
-  const { data: changes = [] } = useQuery({
+  // 运行态与侧栏共用同一批量查询（缓存去重）：文件改动只在会话运行中轮询，空闲不拉
+  const { data: runningSessions } = useQuery({
+    queryKey: ['workRunningSessions'],
+    queryFn: workSessionService.getRunningSessions,
+    refetchInterval: 3000,
+  })
+  const sessionRunning = !!sessionId && (runningSessions?.sessionIds.includes(sessionId) ?? false)
+  const { data: changes = [], refetch: refetchChanges } = useQuery({
     queryKey: ['workFileChanges', sessionId],
     queryFn: () => (sessionId ? workSessionService.getFileChanges(sessionId) : Promise.resolve([])),
     enabled: !!sessionId,
-    // 文件改动后无需手动刷新，轮询保持列表最新
-    refetchInterval: sessionId ? 5000 : false,
+    refetchInterval: sessionRunning ? 5000 : false,
   })
+  // 运行结束后补拉一次，收齐本轮最后一批文件改动
+  const wasRunningRef = useRef(false)
+  useEffect(() => {
+    if (wasRunningRef.current && !sessionRunning) void refetchChanges()
+    wasRunningRef.current = sessionRunning
+  }, [sessionRunning, refetchChanges])
 
   const { data: checkpoints = [] } = useQuery({
     queryKey: ['workCheckpoints', sessionId],
@@ -300,7 +310,7 @@ export default function WorkExplorer({ projectId, sessionId, sessionTitle, panel
     return attach(rootQuery.data ?? [], '')
   }, [rootQuery.data, loadedDirs])
 
-  const openFileTab = async (nodePath: string, name: string) => {
+  const openFileTab = useCallback(async (nodePath: string, name: string) => {
     if (!projectId) return
     const key = `file:${nodePath}`
     // 已在标签页则直接切换
@@ -321,7 +331,7 @@ export default function WorkExplorer({ projectId, sessionId, sessionTitle, panel
     } catch (e) {
       setActionError(t('explorer.openFileFailed', { error: (e as Error).message || t('explorer.unknownError') }))
     }
-  }
+  }, [projectId, tabs, sessionId, t, onActiveFileChange, openDoc])
 
   const openDiffTab = (change: IWorkFileChange) => {
     const key = `diff:${change.id}`
@@ -375,7 +385,7 @@ export default function WorkExplorer({ projectId, sessionId, sessionTitle, panel
     }
   }
 
-  const draftOf = (tab: OpenTab) => drafts.get(tab.key) ?? tab.file?.content ?? ''
+  const draftOf = useCallback((tab: OpenTab) => drafts.get(tab.key) ?? tab.file?.content ?? '', [drafts])
 
   const activeDoc = activePanel.type === 'doc' ? tabs.find((t) => t.key === activePanel.key) : undefined
 
@@ -405,15 +415,17 @@ export default function WorkExplorer({ projectId, sessionId, sessionTitle, panel
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  // 对话区点击路径 → 打开文件
+  // 对话区点击路径 → 打开文件（外部事件通道：与 panelRequest 一致，消费放进帧回调，不在 effect 里同步 setState）
   const lastOpenNonce = useRef(0)
   useEffect(() => {
     if (!openFileRequest || openFileRequest.nonce === lastOpenNonce.current) return
     lastOpenNonce.current = openFileRequest.nonce
-    const name = openFileRequest.path.split('/').pop() ?? openFileRequest.path
-    void openFileTab(openFileRequest.path, name)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openFileRequest])
+    const timer = setTimeout(() => {
+      const name = openFileRequest.path.split('/').pop() ?? openFileRequest.path
+      void openFileTab(openFileRequest.path, name)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [openFileRequest, openFileTab])
 
   // 关闭当前活动文件标签时清除引用
   useEffect(() => {
@@ -423,7 +435,7 @@ export default function WorkExplorer({ projectId, sessionId, sessionTitle, panel
   // 对话代码块"插入到编辑器"
   const editorViewRef = useRef<EditorView | null>(null)
   const pendingInsertRef = useRef<string | null>(null)
-  const insertAtCursor = (text: string) => {
+  const insertAtCursor = useCallback((text: string) => {
     const view = editorViewRef.current
     if (!view || !activeDoc || activeDoc.kind !== 'file' || !activeDoc.file) return
     const { from } = view.state.selection.main
@@ -432,30 +444,35 @@ export default function WorkExplorer({ projectId, sessionId, sessionTitle, panel
     setDrafts((prev) => new Map(prev).set(activeDoc.key, next))
     setSaveMessage(t('explorer.insertedToEditor'))
     setTimeout(() => setSaveMessage(''), 2000)
-  }
+  }, [activeDoc, draftOf, t])
   const lastInsertNonce = useRef(0)
-  /* 以下两个 effect 是"外部事件 → 状态同步"的指令式通道（对话代码块插入编辑器），
-     不是渲染派生副作用，故按设计关闭 set-state-in-effect / exhaustive-deps 检查 */
-  /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
+  // 以下两个 effect 是"外部事件 → 状态同步"的指令式通道（对话代码块插入编辑器）：
+  // nonce / ref 保证重复执行是空操作；消费放进帧回调，与 panelRequest 通道同一套路
   useEffect(() => {
     if (!insertRequest || insertRequest.nonce === lastInsertNonce.current) return
     lastInsertNonce.current = insertRequest.nonce
-    if (insertRequest.path && insertRequest.path !== activeDoc?.file?.path) {
-      // 目标文件未打开：先打开再插入
-      pendingInsertRef.current = insertRequest.text
-      const name = insertRequest.path.split('/').pop() ?? insertRequest.path
-      void openFileTab(insertRequest.path, name)
-      return
-    }
-    insertAtCursor(insertRequest.text)
-  }, [insertRequest])
+    const timer = setTimeout(() => {
+      if (insertRequest.path && insertRequest.path !== activeDoc?.file?.path) {
+        // 目标文件未打开：先打开再插入
+        pendingInsertRef.current = insertRequest.text
+        const name = insertRequest.path.split('/').pop() ?? insertRequest.path
+        void openFileTab(insertRequest.path, name)
+        return
+      }
+      insertAtCursor(insertRequest.text)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [insertRequest, activeDoc?.file?.path, openFileTab, insertAtCursor])
   useEffect(() => {
     if (!pendingInsertRef.current || !activeDoc || activeDoc.kind !== 'file') return
-    const text = pendingInsertRef.current
-    pendingInsertRef.current = null
-    insertAtCursor(text)
-  }, [activeDoc?.key])
-  /* eslint-enable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
+    const timer = setTimeout(() => {
+      if (!pendingInsertRef.current) return
+      const text = pendingInsertRef.current
+      pendingInsertRef.current = null
+      insertAtCursor(text)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [activeDoc, insertAtCursor])
 
   const quoteSelection = () => {
     const view = editorViewRef.current

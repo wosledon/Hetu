@@ -615,9 +615,8 @@ function ModelForm({
       })
       .catch(() => { /* 目录不可用时保持内置三档 */ })
     return () => { cancelled = true }
-    // 仅在打开表单时执行一次：按模型 ID 去重
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialData?.modelId])
+    // 按模型 ID 去重执行；reasoningEfforts 已存在时上方直接返回，不会重复拉取
+  }, [initialData?.modelId, initialData?.reasoningEfforts])
 
   // models.dev 模型目录检索（防抖 350ms，关键词至少 2 个字符）
   useEffect(() => {

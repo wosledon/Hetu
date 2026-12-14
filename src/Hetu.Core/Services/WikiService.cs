@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Linq.Expressions;
 using System.Text;
 using System.Text.RegularExpressions;
 using Hetu.Core.Entities;
@@ -196,14 +197,12 @@ public class WikiService : IWikiService
 
     public async Task<ApiResponse<List<WikiGenerationJobDto>>> GetJobsAsync(Guid? projectId, CancellationToken cancellationToken = default)
     {
-        var jobs = await _unitOfWork.WikiGenerationJobs.GetAllAsync(cancellationToken);
+        // 最近 20 条在数据库侧取（SQLite 安全的日期分页），不再全量加载后内存截取
+        Expression<Func<WikiGenerationJob, bool>>? filter = projectId is Guid pid ? j => j.ProjectId == pid : null;
+        var jobs = await _unitOfWork.WikiGenerationJobs.GetPagedByDateAsync(filter, j => j.CreatedAt, descending: true, skip: 0, take: 20, cancellationToken);
         var projects = await _unitOfWork.ManagedProjects.GetAllAsync(cancellationToken);
         var projectNames = projects.ToDictionary(p => p.Id, p => p.Name);
-        var query = jobs.AsEnumerable();
-        if (projectId is Guid pid) query = query.Where(j => j.ProjectId == pid);
-        return ApiResponse<List<WikiGenerationJobDto>>.Ok(query
-            .OrderByDescending(j => j.CreatedAt)
-            .Take(20)
+        return ApiResponse<List<WikiGenerationJobDto>>.Ok(jobs
             .Select(j => MapJob(j, projectNames.GetValueOrDefault(j.ProjectId) ?? string.Empty))
             .ToList());
     }

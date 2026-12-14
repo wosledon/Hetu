@@ -26,7 +26,7 @@ public class UnitOfWork : IUnitOfWork
     public IRepository<WorkflowRunNode> WorkflowRunNodes { get; }
     public IRepository<GraphEntity> GraphEntities { get; }
     public IRepository<GraphRelation> GraphRelations { get; }
-    public IRepository<ShareLink> ShareLinks { get; }
+    public IShareLinkRepository ShareLinks { get; }
     public IRepository<TaskItem> TaskItems { get; }
     public IRepository<KanbanTask> KanbanTasks { get; }
     public IRepository<KanbanTaskComment> KanbanTaskComments { get; }
@@ -73,7 +73,7 @@ public class UnitOfWork : IUnitOfWork
         WorkflowRunNodes = new EfRepository<WorkflowRunNode>(context);
         GraphEntities = new EfRepository<GraphEntity>(context);
         GraphRelations = new EfRepository<GraphRelation>(context);
-        ShareLinks = new EfRepository<ShareLink>(context);
+        ShareLinks = new ShareLinkRepository(context);
         TaskItems = new EfRepository<TaskItem>(context);
         KanbanTasks = new EfRepository<KanbanTask>(context);
         KanbanTaskComments = new EfRepository<KanbanTaskComment>(context);

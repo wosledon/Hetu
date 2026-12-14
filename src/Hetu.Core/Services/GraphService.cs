@@ -653,7 +653,7 @@ public class GraphService : IGraphService
         if (sourceRelations.Count > 0)
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // 3. 收集涉及的实体 ID，检查是否变成孤立实体
+        // 3. 收集涉及的实体 ID，批量判断是否变成孤立实体（一次 Contains 查询，避免逐实体查库）
         var involvedEntityIds = new HashSet<Guid>();
         foreach (var rel in sourceRelations)
         {
@@ -661,16 +661,27 @@ public class GraphService : IGraphService
             involvedEntityIds.Add(rel.TargetEntityId);
         }
 
-        foreach (var entityId in involvedEntityIds)
+        var deletedEntityIds = new HashSet<Guid>();
+        if (involvedEntityIds.Count > 0)
         {
             var remainingRelations = await _unitOfWork.GraphRelations
-                .FindAsync(r => !r.IsDeleted && (r.SourceEntityId == entityId || r.TargetEntityId == entityId), cancellationToken);
-
-            if (remainingRelations.Count == 0)
+                .FindAsync(r => !r.IsDeleted && (involvedEntityIds.Contains(r.SourceEntityId) || involvedEntityIds.Contains(r.TargetEntityId)), cancellationToken);
+            var stillReferenced = new HashSet<Guid>();
+            foreach (var rel in remainingRelations)
             {
-                var entity = await _unitOfWork.GraphEntities.GetByIdAsync(entityId, cancellationToken);
-                if (entity != null)
+                stillReferenced.Add(rel.SourceEntityId);
+                stillReferenced.Add(rel.TargetEntityId);
+            }
+
+            var orphanIds = involvedEntityIds.Where(id => !stillReferenced.Contains(id)).ToList();
+            if (orphanIds.Count > 0)
+            {
+                var orphanEntities = await _unitOfWork.GraphEntities.FindAsync(e => orphanIds.Contains(e.Id), cancellationToken);
+                foreach (var entity in orphanEntities)
+                {
                     await _unitOfWork.GraphEntities.DeleteAsync(entity, cancellationToken);
+                    deletedEntityIds.Add(entity.Id);
+                }
             }
         }
 
@@ -684,8 +695,9 @@ public class GraphService : IGraphService
             liveEntityIds.Add(live.TargetEntityId);
         }
 
+        // 跳过第 3 步已删除的：同键再 Attach 一个实例会抛跟踪冲突
         var orphans = (await _unitOfWork.GraphEntities.GetAllAsync(cancellationToken))
-            .Where(e => !liveEntityIds.Contains(e.Id))
+            .Where(e => !liveEntityIds.Contains(e.Id) && !deletedEntityIds.Contains(e.Id))
             .ToList();
         foreach (var orphan in orphans)
         {
