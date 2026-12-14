@@ -60,41 +60,36 @@ body {
   background: transparent;
 }
 
+/* 滚动条全局悬停显形：thumb 默认透明、指针移入滚动容器才上色；宽度常驻避免显隐时布局跳动 */
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.12);
+  background: transparent;
   border-radius: 999px;
 }
 
-::-webkit-scrollbar-thumb:hover {
+:hover::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+:hover::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.22);
 }
 
-.dark ::-webkit-scrollbar-thumb {
+.dark :hover::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.1);
 }
 
-.dark ::-webkit-scrollbar-thumb:hover {
+.dark :hover::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.18);
 }
 
-/* 悬停才显形的滚动条：thumb 默认透明、移入上色；宽度常驻避免显隐时布局跳动 */
-.scroll-hover {
+* {
   scrollbar-color: transparent transparent;
 }
-.scroll-hover:hover {
+*:hover {
   scrollbar-color: rgba(0, 0, 0, 0.12) transparent;
 }
-.dark .scroll-hover:hover {
+.dark *:hover {
   scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
-}
-.scroll-hover::-webkit-scrollbar-thumb {
-  background: transparent;
-}
-.scroll-hover:hover::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.12);
-}
-.dark .scroll-hover:hover::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
 }
 
 /* ===== Animations ===== */
@@ -802,11 +797,20 @@ button {
   border-color: rgba(255,255,255,0.10) !important;
 }
 
+/* typography 插件给 .prose 下 code 加反引号伪元素（编辑器侧由 nord 主题重置）；
+   阅读态（会话/Wiki/预览）必须重置，否则行内代码芯片里会多出字面反引号 */
+.wmde-markdown :where(code):not(:where([class~='not-prose'] *))::before,
+.wmde-markdown :where(code):not(:where([class~='not-prose'] *))::after {
+  content: none;
+}
+
+/* 行内代码：中性灰 tint（玻璃变量亮色近白，白底上会看不见）；等宽字体保证代码感 */
 .wmde-markdown code {
-  background: color-mix(in oklab, var(--region-card-glass) 65%, transparent) !important;
+  background: color-mix(in oklab, var(--color-gray-500) 12%, transparent) !important;
   border-radius: 5px !important;
   padding: 0.15em 0.4em !important;
   font-size: 0.88em !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
 }
 
 /* 暗色下 .wmde-markdown.dark code 与 .wmde-markdown pre code 特异性相同（各 2 类 1 元素），
@@ -821,7 +825,7 @@ button {
 }
 
 .wmde-markdown.dark code {
-  background: color-mix(in oklab, var(--region-card-glass) 65%, transparent) !important;
+  background: color-mix(in oklab, var(--color-gray-300) 16%, transparent) !important;
 }
 
 /* ===== Richer Markdown rendering ===== */
@@ -1216,7 +1220,7 @@ button {
 }
 
 .hetu-milkdown-root code {
-  background: rgb(248 249 252);
+  background: var(--color-gray-100);
   border-radius: 5px;
   padding: 0.15em 0.4em;
   font-size: 0.88em;
