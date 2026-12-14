@@ -2022,7 +2022,7 @@ export default function WorkSessionArea({
             </>
           }
           forehead={
-            <div className="flex min-w-0 flex-1 items-center gap-0.5">
+            <div className="flex items-center gap-0.5">
               {/* 与主对话一致的额头快捷开关：联网 / 知识库 / 推理强度 / 诊断（交互方式已并入审批档位） */}
               <ToolbarToggle active={webSearch} tone="emerald" label={t('session.webSearch')} onClick={() => setWebSearch(!webSearch)}>
                 <Globe size={13} />
