@@ -26,6 +26,7 @@ export default {
   appMenu: '应用菜单',
   trash: '回收站',
   more: '更多',
+  resizeNav: '调整导航宽度',
   collapseNav: '折叠导航',
   expandNav: '展开导航',
   minimize: '最小化',

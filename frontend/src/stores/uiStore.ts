@@ -61,6 +61,8 @@ interface UIState {
   pinnedNavItems: string[];
   /** 动态区在导航中直接显示的最大条目数（超出收进「更多」）；0 表示不限 */
   dynamicNavLimit: number;
+  /** 垂直列表展开态导航宽度（px），右缘手柄拖拽调整 */
+  railWidth: number;
   lastMoreItem: string | null;
   setAppName: (name: string) => void;
   setAssistantName: (name: string) => void;
@@ -89,6 +91,7 @@ interface UIState {
   setDynamicNavItems: (items: string[]) => void;
   setPinnedNavItems: (items: string[]) => void;
   setDynamicNavLimit: (limit: number) => void;
+  setRailWidth: (width: number) => void;
   setLastMoreItem: (path: string | null) => void;
 }
 
@@ -122,6 +125,7 @@ export const useUIStore = create<UIState>()(
       dynamicNavItems: DEFAULT_DYNAMIC_NAV_ITEMS,
       pinnedNavItems: [],
       dynamicNavLimit: 0,
+      railWidth: 208,
       lastMoreItem: null,
       setAppName: (name) => set({ appName: name }),
       setAssistantName: (name) => set({ assistantName: name }),
@@ -150,6 +154,7 @@ export const useUIStore = create<UIState>()(
       setDynamicNavItems: (items) => set({ dynamicNavItems: items }),
       setPinnedNavItems: (items) => set({ pinnedNavItems: items }),
       setDynamicNavLimit: (limit) => set({ dynamicNavLimit: limit }),
+      setRailWidth: (width) => set({ railWidth: width }),
       setLastMoreItem: (path) => set({ lastMoreItem: path }),
     }),
     {
@@ -204,6 +209,7 @@ export const useUIStore = create<UIState>()(
         dynamicNavItems: state.dynamicNavItems,
         pinnedNavItems: state.pinnedNavItems,
         dynamicNavLimit: state.dynamicNavLimit,
+        railWidth: state.railWidth,
         glass: state.glass,
         fontFamily: state.fontFamily,
         fontSize: state.fontSize,

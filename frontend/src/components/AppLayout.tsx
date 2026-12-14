@@ -14,7 +14,7 @@ import { segmentButtonClass, segmentTextClass } from '../utils/styles'
 import { useUIStore } from '../stores/uiStore'
 import { getNavItem, resolveNavItems } from '../utils/navItems'
 import { inboxService } from '../services/inboxService'
-import { IconButton, Tooltip, SurfaceButton } from './ui'
+import { IconButton, ResizeHandle, Tooltip, SurfaceButton } from './ui'
 import { isTauri } from '../utils/tauri'
 
 interface AppLayoutProps {
@@ -118,6 +118,8 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
     [dynamicNavPaths, pinnedSet],
   )
   const dynamicNavLimit = useUIStore((state) => state.dynamicNavLimit)
+  const railWidth = useUIStore((state) => state.railWidth)
+  const setRailWidth = useUIStore((state) => state.setRailWidth)
   const dynamicItems = useMemo(() => resolveNavItems(dynamicNavPaths), [dynamicNavPaths])
   /** 上限 N = N 个固定槽（按顺序截断）+ 1 个「最近从更多打开」的常驻动态槽 */
   const fillSlots = useCallback((base: typeof dynamicItems) => {
@@ -381,7 +383,10 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
   )
 
   const verticalRail = (
-    <nav className={`flex shrink-0 flex-col bg-[var(--region-nav-solid,var(--region-nav))] ${isListExpanded ? 'w-52' : 'w-16'}`}>
+    <nav
+      style={isListExpanded ? { width: railWidth } : undefined}
+      className={`relative flex shrink-0 flex-col bg-[var(--region-nav-solid,var(--region-nav))] ${isListExpanded ? '' : 'w-16'}`}
+    >
       {/* 导轨与内容区同处一块亚克力面（材质挂在 AppLayout 根上），中间只留一条分隔线，
           拼接处不圆角，整软件只有外框四个角是圆的。滚动条必须隐藏：占位会吃掉 64px
           内容区 ~7px，胶囊轨道被挤到左边（右侧露底色），且内容跨过溢出阈值时滚动条
@@ -442,6 +447,14 @@ export default function AppLayout({ children, mainContent, showSidebar = true }:
 
       <UserMenuCard variant={isListExpanded ? 'railList' : isListIconOnly ? 'railIcon' : 'rail'} />
       </div>
+      {isListExpanded && (
+        <ResizeHandle
+          ariaLabel={t('nav:resizeNav')}
+          className="absolute inset-y-0 -right-px z-10"
+          onResize={(delta) => setRailWidth(Math.min(360, Math.max(160, railWidth + delta)))}
+          onDoubleClick={() => setRailWidth(208)}
+        />
+      )}
     </nav>
   )
   if (embedded) {

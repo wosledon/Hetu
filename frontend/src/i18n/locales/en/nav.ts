@@ -26,6 +26,7 @@ export default {
   appMenu: 'App menu',
   trash: 'Trash',
   more: 'More',
+  resizeNav: 'Resize navigation',
   collapseNav: 'Collapse navigation',
   expandNav: 'Expand navigation',
   minimize: 'Minimize',
