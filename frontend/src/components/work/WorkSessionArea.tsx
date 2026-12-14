@@ -1867,8 +1867,9 @@ export default function WorkSessionArea({
           <div className="mx-auto mb-6 flex w-full max-w-4xl flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[13px] text-gray-500 dark:text-gray-400">
             <span>{t('session.emptyLineBefore', { project: project?.name ?? '' })}</span>
             {!sessionStarted && <WorkSessionWorkspacePicker session={session} onChanged={onSessionUpdated} variant="inline" />}
-            <span>{t('session.emptyLineAfter')}</span>
+            {/* 同步状态紧跟分支选择，语义成组 */}
             <WorkGitSyncControl session={session} />
+            <span>{t('session.emptyLineAfter')}</span>
           </div>
         )}
 
