@@ -573,25 +573,16 @@ function SessionList({
           {runningOnly ? t('sidebar.noRunningSessions') : t('sidebar.noMatchingSessions')}
         </div>
       )}
-      {!runningOnly && (sessions.length === 0 && !sessionQuery ? (
-        <div className="flex flex-col items-center gap-2 py-6 text-center" style={indent ? { paddingLeft: '22px' } : undefined}>
-          <MessageSquare size={18} className="text-gray-300 dark:text-gray-600" />
-          <span className="text-[11px] text-gray-400">{t('sidebar.noSessions')}</span>
-          <Button variant="link" tone="gray" className="rounded-lg border border-gray-200 px-2.5 py-1 text-[11px] font-medium text-gray-500 transition-colors hover:border-blue-300 hover:text-blue-500 dark:border-gray-700 dark:text-gray-400 dark:hover:border-blue-500 dark:hover:text-blue-400" onClick={() => (onStartDraftSession ? onStartDraftSession(project) : createSession.mutate({ projectId: project.id, title: '' }))}>
-            {t('sidebar.newSession')}
-          </Button>
-        </div>
-      ) : (
-        sessions.length > 0 && (
-          <TreeRow
-            depth={indent ? 1 : 0}
-            icon={<Plus size={12} className="shrink-0" />}
-            label={t('sidebar.newSession')}
-            labelClassName="text-gray-400 hover:text-blue-500 dark:text-gray-500 dark:hover:text-blue-400"
-            onClick={() => (onStartDraftSession ? onStartDraftSession(project) : createSession.mutate({ projectId: project.id, title: '' }))}
-          />
-        )
-      ))}
+      {/* 无会话时不再画居中大空态：与有会话时同款的一行「新会话」入口，树里保持紧凑 */}
+      {!runningOnly && (sessions.length > 0 || !sessionQuery) && (
+        <TreeRow
+          depth={indent ? 1 : 0}
+          icon={<Plus size={12} className="shrink-0" />}
+          label={t('sidebar.newSession')}
+          labelClassName="text-gray-400 hover:text-blue-500 dark:text-gray-500 dark:hover:text-blue-400"
+          onClick={() => (onStartDraftSession ? onStartDraftSession(project) : createSession.mutate({ projectId: project.id, title: '' }))}
+        />
+      )}
     </div>
   )
 }
