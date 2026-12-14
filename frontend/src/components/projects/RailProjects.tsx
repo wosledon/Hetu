@@ -65,10 +65,13 @@ export default function RailProjects() {
         </span>
         <span className="shrink-0 text-[11px] tabular-nums text-gray-400 dark:text-gray-500">{projects.length}</span>
         <span className="min-w-0 flex-1" />
-        <ProjectViewMenu search={search} onSearchChange={setSearch} triggerClassName="h-6 w-6 rounded-md p-0" />
-        <IconButton size="tiny" label={t('page.newProject')} onClick={() => sidebarRef.current?.startCreateProject()}>
-          <Plus size={13} />
-        </IconButton>
+        {/* 行尾两个图标按钮自成一组收紧间距（同 WorkbenchColumn actions），不吃标题行的 gap-2.5 */}
+        <div className="flex shrink-0 items-center gap-0.5">
+          <ProjectViewMenu search={search} onSearchChange={setSearch} triggerClassName="h-6 w-6 rounded-md p-0" />
+          <IconButton size="tiny" label={t('page.newProject')} onClick={() => sidebarRef.current?.startCreateProject()}>
+            <Plus size={13} />
+          </IconButton>
+        </div>
       </div>
       <WorkSidebar
         ref={sidebarRef}
